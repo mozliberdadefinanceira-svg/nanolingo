@@ -280,7 +280,25 @@ function speakNative(text: string, opts: { slow?: boolean; lang?: string } = {})
   afterCancel(synth, run, () => queueSpeech(synth, utterance(text, synth, opts.slow ? 0.55 : 0.95, opts.lang), run));
 }
 
-export type SpokenPart = { text: string; lang: string; slow?: boolean };
+export type SpokenPart = { text: string; lang: string; slow?: boolean; pace?: "syllables" | "stretched" };
+
+/** Very slow reading broken into syllables: "hello" → "hel... lo", "Nice to meet you" → "Nice... to... meet... you". */
+export function syllabify(text: string): string {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length > 1) return words.join("... ");
+  const w = words[0] ?? "";
+  const parts = w.match(/[^aeiouy]*[aeiouy]+(?:[^aeiouy]*$|[^aeiouy](?=[^aeiouy]))?/gi);
+  return parts && parts.length > 1 && parts.join("") === w ? parts.join("... ") : w;
+}
+
+/** Three speeds of one English phrase: syllables, stretched, natural. */
+export const threeSpeeds = (text: string, lang = "en-US"): SpokenPart[] => [
+  { text, lang, pace: "syllables" }, { text, lang, pace: "stretched" }, { text, lang },
+];
+
+export function speakThreeSpeeds(text: string, callbacks: { onEnd?: () => void; onError?: () => void } = {}) {
+  return speakSequence(threeSpeeds(text), callbacks);
+}
 export const speechRevision = () => speechRun;
 
 export function cancelSpeech() {
@@ -292,6 +310,27 @@ export function cancelSpeech() {
 
 /** Prefer a real recording for the whole bilingual turn; native speech remains the fallback for personalised text. */
 export function speakSequence(parts: SpokenPart[], callbacks: { onEnd?: () => void; onError?: () => void } = {}): () => void {
+  if (parts.some((part) => part.pace)) {
+    // Paced parts use the device voice (slowed or split text); the rest keep their recordings, played in order.
+    const groups: SpokenPart[][] = [];
+    for (const part of parts) {
+      const last = groups.at(-1);
+      if (part.pace || !last || last[0]?.pace) groups.push([part]); else last.push(part);
+    }
+    let stopped = false; let stop = () => {};
+    const runGroup = (i: number) => {
+      if (stopped) return;
+      const group = groups[i];
+      if (!group) { callbacks.onEnd?.(); return; }
+      const first = group[0]!;
+      const handlers = { onEnd: () => runGroup(i + 1), onError: () => { if (!stopped) callbacks.onError?.(); } };
+      stop = first.pace
+        ? speakSequenceNative([{ text: first.pace === "syllables" ? syllabify(first.text) : first.text, lang: first.lang, slow: true }], handlers, first.pace === "syllables" ? 0.6 : 0.5)
+        : speakSequence(group, handlers);
+    };
+    runGroup(0);
+    return () => { stopped = true; stop(); };
+  }
   const recorded = typeof window === "undefined" || typeof Audio === "undefined" ? undefined : recordedSequence(parts);
   if (recorded?.length) {
     const run = newSpeechRun();
@@ -318,7 +357,7 @@ export function speakSequence(parts: SpokenPart[], callbacks: { onEnd?: () => vo
 }
 
 /** Native fallback: keep Portuguese instructions and English examples in order, without overlapping voices. */
-function speakSequenceNative(parts: SpokenPart[], callbacks: { onEnd?: () => void; onError?: () => void } = {}): () => void {
+function speakSequenceNative(parts: SpokenPart[], callbacks: { onEnd?: () => void; onError?: () => void } = {}, slowRate = 0.55): () => void {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) { callbacks.onError?.(); return () => {}; }
   // Consecutive phrases in one language form one utterance in the fallback, avoiding language-switch stalls.
   parts = parts.reduce<SpokenPart[]>((merged, part) => {
@@ -343,7 +382,7 @@ function speakSequenceNative(parts: SpokenPart[], callbacks: { onEnd?: () => voi
     const part = parts[index];
     if (!part) { finished = true; clearTimeout(watchdog); callbacks.onEnd?.(); return; }
     const fallback = attempt > 0 && part.lang.toLowerCase().startsWith("pt");
-    const audio = utterance(part.text, synth, part.slow ? 0.55 : 0.95, fallback ? "pt-BR" : part.lang);
+    const audio = utterance(part.text, synth, part.slow ? slowRate : 0.95, fallback ? "pt-BR" : part.lang);
     if (fallback && !synth.getVoices().some((voice) => voice.lang.replace(/_/g, "-").toLowerCase() === "pt-br")) {
       audio.voice = null; audio.lang = "pt-BR";
     }

@@ -3,7 +3,8 @@ import { PhoneticDiagnosis } from "@/components/PhoneticDiagnosis";
 import { useEffect, useRef, useState } from "react";
 import { Mic, Volume2, Snail, HelpCircle, Check, X, Keyboard, ArrowRight, Star } from "lucide-react";
 import { type Word, type Locale, ptOf, ptAnswers, enAnswers, helpOptions, shuffle, ALL_WORDS } from "@/lib/content";
-import { speak, speakSequence, speechRevision, subscribeSpeech, isSpeechActive, matchKind, recognitionSupported, speechLang, tone, sfx, type SpokenPart } from "@/lib/speech";
+import { pronunciationGuide } from "@/lib/pronunciation";
+import { speak, speakSequence, speakThreeSpeeds, speechRevision, subscribeSpeech, isSpeechActive, matchKind, recognitionSupported, speechLang, tone, sfx, type SpokenPart } from "@/lib/speech";
 import { useVoiceCapture } from "@/hooks/use-voice-capture";
 import { VoiceLive } from "@/components/VoiceLive";
 import { VoiceMirror } from "@/components/VoiceMirror";
@@ -56,8 +57,8 @@ function LanguageCue({ lang, compact = false }: { lang: string; compact?: boolea
   const english = lang.toLowerCase().startsWith("en");
   const flag = english ? "🇺🇸" : lang === "pt-BR" ? "🇧🇷" : "🇲🇿";
   return (
-    <div role="status" className={compact ? "flex items-center gap-1.5 rounded-xl border border-accent bg-accent px-2.5 py-1.5 text-accent-foreground" : "flex items-center gap-3 rounded-2xl border-2 border-accent bg-accent px-5 py-2.5 text-accent-foreground shadow-[var(--shadow-pop)]"}>
-      <span className={compact ? "text-3xl leading-none" : "text-5xl leading-none"} aria-hidden="true">{flag}</span>
+    <div role="status" className={`${english ? "ring-blue-500 border-blue-600" : "ring-green-500 border-green-600"} ${compact ? "flex items-center gap-2 rounded-2xl border-2 bg-accent px-3 py-1.5 text-accent-foreground ring-4 animate-pulse" : "flex items-center gap-3 rounded-3xl border-4 bg-accent px-6 py-3 text-accent-foreground ring-4 shadow-[var(--shadow-pop)] animate-pulse"}`}>
+      <span className={compact ? "text-5xl leading-none drop-shadow-md" : "text-7xl leading-none drop-shadow-lg"} aria-hidden="true">{flag}</span>
       <span className={compact ? "font-display text-sm font-extrabold uppercase tracking-wide" : "font-display text-xl font-extrabold uppercase tracking-wide"}>{english ? "Fale em Inglês" : "Fale em Português"}</span>
       <Mic className={compact ? "h-4 w-4" : "h-5 w-5"} aria-hidden="true" />
     </div>
@@ -554,6 +555,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
               <div className="size-container flex min-h-[7.5rem] flex-1 flex-col items-center justify-center gap-2 overflow-hidden rounded-3xl border-2 border-primary/30 bg-card px-4 py-3 text-center shadow-[var(--shadow-pop)]">
                 <span className="text-[11px] font-extrabold uppercase tracking-wide text-primary/70">Inglês</span>
                 <h2 className={`break-words font-display font-extrabold leading-[0.95] tracking-tight text-primary ${heroSize(s.word.en)}`}>{s.word.en}</h2>
+                <p className={compact ? "mt-1 text-base font-bold text-accent-foreground/80" : "mt-2 text-xl font-bold text-muted-foreground"} aria-label="Como se lê">🗣️ {pronunciationGuide(s.word.en)}</p>
                 <AudioBtns text={s.word.en} lang="en-US" compact={compact} />
               </div>
               <div className="size-container flex min-h-[7.5rem] flex-1 flex-col items-center justify-center gap-2 overflow-hidden rounded-3xl border-2 border-secondary bg-secondary px-4 py-3 text-center shadow-[var(--shadow-pop)]">
@@ -585,7 +587,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
 
         {s.type === "listen" && (
           <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-2">
-            <button onClick={() => speak(s.word.en)} className={compact ? "grid h-16 w-16 place-items-center rounded-2xl border border-primary/20 bg-card shadow-sm" : "grid h-28 w-28 place-items-center rounded-3xl border-2 border-primary/20 bg-card shadow-[var(--shadow-pop)]"} aria-label="Ouvir expressão em inglês"><Volume2 className={compact ? "h-8 w-8 text-primary" : "h-12 w-12 text-primary"} /></button>
+            <button onClick={() => speakThreeSpeeds(s.word.en)} className={compact ? "grid h-16 w-16 place-items-center rounded-2xl border border-primary/20 bg-card shadow-sm" : "grid h-28 w-28 place-items-center rounded-3xl border-2 border-primary/20 bg-card shadow-[var(--shadow-pop)]"} aria-label="Ouvir expressão em inglês"><Volume2 className={compact ? "h-8 w-8 text-primary" : "h-12 w-12 text-primary"} /></button>
             <button onClick={() => speak(s.word.en, { slow: true })} className="flex items-center gap-1 text-sm text-muted-foreground"><Snail className="h-4 w-4" />Mais lento</button>
           </div>
         )}

@@ -1,5 +1,5 @@
 import { type Locale, type Word, LEVELS, ptOf } from "./content";
-import { speechLang, type SpokenPart } from "./speech";
+import { speechLang, threeSpeeds, type SpokenPart } from "./speech";
 
 export type GuideStep = { text: string; selector?: string; label?: string };
 export const guidanceVoiceOn = (p: { guidanceVoice?: boolean }) => p.guidanceVoice !== false;
@@ -14,8 +14,8 @@ export function lessonInstruction(type: string, word: Word, locale: Locale, hand
   if (handsFree) {
     // Few utterances and few language switches: long mixed queues stall real speech engines.
     const en = { text: word.en, lang: "en-US" };
-    // Every word: English three times, short meaning, "repete comigo", English last so the mic opens on it.
-    if (type === "sayEn") return [en, en, en, { text: "Significa", lang }, { text: ptOf(word, locale), lang }, { text: "Repete comigo em inglês:", lang }, en];
+    // Every word: English at three speeds (syllables, stretched, natural), short meaning, "repete comigo", English last so the mic opens on it.
+    if (type === "sayEn") return [...threeSpeeds(word.en), { text: "Significa", lang }, { text: ptOf(word, locale), lang }, { text: "Repete comigo em inglês:", lang }, en];
     if (isClassOneWord(word) && type === "sayPt") return [en, { text: "E o que significa em português?", lang }];
     if (type === "sayPt") return [{ text: "Agora o significado. Em português significa:", lang }, { text: ptOf(word, locale), lang }, { text: "E o que significa esta palavra em português?", lang }];
     if (type === "inverted") return [{ text: "Como se diz em inglês:", lang }, { text: ptOf(word, locale), lang }, { text: "Responde em inglês.", lang }];

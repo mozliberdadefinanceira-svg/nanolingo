@@ -15,8 +15,9 @@ export const saveWhatsApp = createServerFn({ method: "POST" }).middleware([requi
   return { saved: true };
 });
 export const getLessonAccess = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
-  const [row, paid] = await Promise.all([context.supabase.from("student_access").select("temporary_expires_at, free_from, free_to").eq("user_id", context.userId).maybeSingle(), context.supabase.rpc("my_paid_plan")]);
+  const [row, paid, admin] = await Promise.all([context.supabase.from("student_access").select("temporary_expires_at, free_from, free_to").eq("user_id", context.userId).maybeSingle(), context.supabase.rpc("my_paid_plan"), context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" })]);
   if (row.error || paid.error) throw new Error("Não foi possível verificar o acesso às aulas.");
+  if (admin.data === true) return { temporaryExpiresAt: null, freeFrom: 0, freeTo: 9999, paidPlan: asPlan("advanced") };
   return { temporaryExpiresAt: row.data?.temporary_expires_at ?? null, freeFrom: row.data?.free_from ?? null, freeTo: row.data?.free_to ?? null, paidPlan: asPlan(paid.data) };
 });
 export const recordManualPayment = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((i: unknown) => manualPaymentSchema.parse(i)).handler(async ({ context, data }) => {

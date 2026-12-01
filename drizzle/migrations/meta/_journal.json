@@ -15,6 +15,13 @@
       "when": 1796142293049,
       "tag": "0001_nanolingo_payments_partners",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796144348052,
+      "tag": "0002_admin_full_access",
+      "breakpoints": true
     }
   ]
 }

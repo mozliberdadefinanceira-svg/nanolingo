@@ -287,7 +287,19 @@ export function syllabify(text: string): string {
   const words = text.trim().split(/\s+/).filter(Boolean);
   if (words.length > 1) return words.join("... ");
   const w = words[0] ?? "";
-  const parts = w.match(/[^aeiouy]*[aeiouy]+(?:[^aeiouy]*$|[^aeiouy](?=[^aeiouy]))?/gi);
+  const core = w.replace(/[^a-z']/gi, "");
+  let parts = core.match(/[^aeiouy]*[aeiouy]+(?:[^aeiouy]*$|[^aeiouy](?=[^aeiouy]))?/gi);
+  // A final silent "e" ("name", "time", "lives") is not its own syllable; "-le" ("table") and "-ted/-ded" are.
+  if (parts && parts.length > 1) {
+    const last = parts.at(-1)!;
+    if (/^[^aeiouy]+(e|es|ed)$/i.test(last) && !/^[^aeiouy]*le$/i.test(last) && !/^[td]ed$/i.test(last)) parts = [...parts.slice(0, -2), parts.at(-2)! + last];
+  }
+  // Consonant + "le" stays together: "ta-ble", "lit-tle".
+  if (parts && parts.length > 1 && /^le$/i.test(parts.at(-1)!) && /[^aeiouy]$/i.test(parts.at(-2)!)) {
+    const prev = parts.at(-2)!;
+    parts = [...parts.slice(0, -2), prev.slice(0, -1), prev.slice(-1) + "le"];
+  }
+  if (core !== w) return w;
   return parts && parts.length > 1 && parts.join("") === w ? parts.join("... ") : w;
 }
 

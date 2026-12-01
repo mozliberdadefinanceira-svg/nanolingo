@@ -65,7 +65,8 @@ describe("guided spoken lesson", () => {
 
     expect(screen.queryByRole("button", { name: "Continuar" })).not.toBeInTheDocument();
     expect(await screen.findByText("O que significa em português?", {}, { timeout: 4000 })).toBeInTheDocument();
-    fireEvent.change(writtenAnswer(), { target: { value: "Olá" } });
+    // The new step's microphone check finishes in an effect; wait for the written answer field.
+    fireEvent.change(await screen.findByLabelText("Resposta escrita"), { target: { value: "Olá" } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
 
     expect(screen.getByText("Muito bem!")).toBeInTheDocument();

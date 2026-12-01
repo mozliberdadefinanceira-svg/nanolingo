@@ -22,7 +22,7 @@ describe("connected phrases", () => {
     const t = topic("1.1");
     const steps = lessonSteps(t.words, t.combos);
     const firstCombo = steps.findIndex((s) => s.word.combo);
-    expect(firstCombo).toBe(t.words.length * 4);
+    expect(firstCombo).toBe(t.words.length * 3);
     expect(steps.filter((s) => s.word.combo)).toHaveLength((t.combos?.length ?? 0) * 2);
   });
   it("combined phrases never enter the tracked vocabulary", () => {
@@ -48,8 +48,8 @@ describe("connected phrases", () => {
 
   it.each(laterTopics)("$id practices all connected phrases at the end, in both directions", (t) => {
     const steps = lessonSteps(t.words, t.combos);
-    const ending = steps.slice(t.words.length * 4);
-    expect(steps.slice(0, t.words.length * 4).some((s) => s.word.combo)).toBe(false);
+    const ending = steps.slice(t.words.length * 3);
+    expect(steps.slice(0, t.words.length * 3).some((s) => s.word.combo)).toBe(false);
     expect(ending.map((s) => [s.type, s.word.id])).toEqual(
       (t.combos ?? []).flatMap((phrase) => [["inverted", phrase.id], ["listen", phrase.id]]),
     );

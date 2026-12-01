@@ -44,8 +44,8 @@ describe("guided spoken lesson", () => {
     const steps = lessonSteps([word]);
 
     expect(steps[0]?.type).toBe("sayEn");
-    expect(steps[1]?.type).toBe("sayPt");
-    expect(steps).toHaveLength(4);
+    expect(steps.filter((item) => item.type === "sayPt")).toHaveLength(0);
+    expect(steps).toHaveLength(3);
     expect(steps.some((item) => (item.type as string) === "intro")).toBe(false);
   });
 

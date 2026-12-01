@@ -47,7 +47,7 @@ export function useVoiceCapture() {
     cancelSpeech();
     clearRecording();
     // Phones keep the audio channel busy briefly after speech synthesis; starting at once yields instant "no-speech".
-    const gap = isMobileDevice() ? MOBILE_MIC_GAP_MS - (Date.now() - lastSpeechEnd()) : wasTalking ? 350 : 0;
+    const gap = isMobileDevice() ? MOBILE_MIC_GAP_MS - (Date.now() - lastSpeechEnd()) : wasTalking ? 150 : 0;
     if (gap > 0) await new Promise((r) => setTimeout(r, gap));
     if (run !== generation.current) return [];
     userStopped.current = false;

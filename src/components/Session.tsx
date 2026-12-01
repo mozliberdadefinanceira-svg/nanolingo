@@ -17,7 +17,7 @@ import { WordVisual } from "@/components/WordVisual";
 import { Mentor } from "@/components/Mentor";
 import { Button } from "@/components/ui/button";
 import { AudioInstruction } from "@/components/AudioInstruction";
-import { lessonInstruction, guidanceVoiceOn } from "@/lib/guidance";
+import { lessonInstruction, guidanceVoiceOn, LESSON_OPENING, FLAG_RULE } from "@/lib/guidance";
 import { AUTO_MIC_DELAY, SILENCE_PAUSE, praiseLine, unlockIfActivated, subscribeUnlock, unlockHandsFree, silenceAction, shouldRevealAfterMiss } from "@/lib/handsfree";
 
 export type StepType = "sayEn" | "sayPt" | "listen" | "inverted";
@@ -27,7 +27,8 @@ let keyboardPreferred = false;
 export const step = (type: StepType, word: Word): Step => ({ type, word, key: k++ });
 
 export function lessonSteps(words: Word[], combos: Word[] = []): Step[] {
-  const guided = words.flatMap((w) => [step("sayEn", w), step("sayPt", w)]);
+  // Teaching: say it, mean it, repeat it, then straight to the next word (meaning is checked in the exercises).
+  const guided = words.map((w) => step("sayEn", w));
   const ex = shuffle(words.flatMap((w) => [step("listen", w), step("inverted", w)]));
   // Connected phrases come last, once every piece has been taught, so the learner joins them into real sentences.
   const joined = combos.flatMap((w) => [step("inverted", w), step("listen", w)]);
@@ -55,8 +56,8 @@ function LanguageCue({ lang, compact = false }: { lang: string; compact?: boolea
   const english = lang.toLowerCase().startsWith("en");
   const flag = english ? "🇺🇸" : lang === "pt-BR" ? "🇧🇷" : "🇲🇿";
   return (
-    <div role="status" className={compact ? "flex items-center gap-1.5 rounded-xl border border-accent bg-accent px-2.5 py-1.5 text-accent-foreground" : "flex items-center gap-2 rounded-2xl border-2 border-accent bg-accent px-5 py-2.5 text-accent-foreground shadow-[var(--shadow-pop)]"}>
-      <span className={compact ? "text-base" : "text-2xl"} aria-hidden="true">{flag}</span>
+    <div role="status" className={compact ? "flex items-center gap-1.5 rounded-xl border border-accent bg-accent px-2.5 py-1.5 text-accent-foreground" : "flex items-center gap-3 rounded-2xl border-2 border-accent bg-accent px-5 py-2.5 text-accent-foreground shadow-[var(--shadow-pop)]"}>
+      <span className={compact ? "text-3xl leading-none" : "text-5xl leading-none"} aria-hidden="true">{flag}</span>
       <span className={compact ? "font-display text-sm font-extrabold uppercase tracking-wide" : "font-display text-xl font-extrabold uppercase tracking-wide"}>{english ? "Fale em Inglês" : "Fale em Português"}</span>
       <Mic className={compact ? "h-4 w-4" : "h-5 w-5"} aria-hidden="true" />
     </div>
@@ -210,7 +211,8 @@ function exercisePrompt(s: Step, loc: Locale, intro: boolean): SpokenPart[] {
   if (!intro) return [word];
   return [
     { text: "Parabéns! Aprendeste as palavras desta aula. Agora vamos aos exercícios.", lang },
-    { text: "Eu mostro e digo uma palavra, e o microfone abre logo a seguir. Responde na outra língua: se ouvires inglês, diz em português; se ouvires português, diz em inglês.", lang },
+    { text: "Eu mostro e digo uma palavra, e o microfone abre logo a seguir.", lang },
+    { text: FLAG_RULE, lang },
     word,
   ];
 }
@@ -316,11 +318,20 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
     }
     setAudioProblem(true);
   };
+  const openingSaid = useRef(false);
   const instruction = () => {
     if (!s) return;
     setAudioProblem(false);
     setAutoStep(null);
     const parts = noMic ? tapInstruction(s, loc, guidanceVoiceOn(p)) : automatic && isExercise(s) ? exercisePrompt(s, loc, introNeeded(queue, i)) : guidanceVoiceOn(p) ? lessonInstruction(s.type, s.word, loc, automatic) : [{ text: s.type === "sayPt" ? ptOf(s.word, loc) : s.type === "inverted" ? ptOf(s.word, loc) : s.word.en, lang: speechLang(s.type === "sayPt" || s.type === "inverted" ? "pt" : "en", loc) }];
+    // The lesson's very first word opens with the attention request, as its own utterance so recorded word audio still plays.
+    if (i === 0 && !openingSaid.current && automatic && !noMic && guidanceVoiceOn(p) && s.type === "sayEn") {
+      openingSaid.current = true;
+      let stop: (() => void) | undefined;
+      const go = () => { stop = speakSequence(parts, { onEnd: autoEnd, onError: audioFailed }); };
+      stop = speakSequence([{ text: LESSON_OPENING, lang: speechLang("pt", loc) }], { onEnd: go, onError: go });
+      return () => stop?.();
+    }
     return speakSequence(parts, { onEnd: autoEnd, onError: audioFailed });
   };
   instructionRef.current = instruction;
@@ -358,7 +369,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
       }
       const started = Date.now();
       let timer: ReturnType<typeof setTimeout> | undefined;
-      const go = () => { timer = setTimeout(() => nextRef.current(), Math.max(0, 1200 - (Date.now() - started))); };
+      const go = () => { timer = setTimeout(() => nextRef.current(), Math.max(0, 500 - (Date.now() - started))); };
       const stop = speakSequence([{ text: praiseLine(s.type), lang: speechLang("pt", loc) }], { onEnd: go, onError: go });
       return () => { clearTimeout(timer); stop?.(); };
     }

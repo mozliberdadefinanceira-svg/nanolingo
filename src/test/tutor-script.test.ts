@@ -8,7 +8,7 @@ if (!word) throw new Error("Missing lesson vocabulary");
 describe("hands-free tutor script", () => {
   it("teaches the meaning before asking to repeat in English", () => {
     const text = lessonInstruction("sayEn", word, "pt" as never, true).map((p) => p.text).join(" ");
-    expect(text.indexOf(ptOf(word, "mz"))).toBeLessThan(text.indexOf("repete comigo em inglês"));
+    expect(text.indexOf(ptOf(word, "mz"))).toBeLessThan(text.indexOf("Repete comigo em inglês"));
   });
   it("asks what the word means in Portuguese", () => {
     const text = lessonInstruction("sayPt", word, "pt" as never, true).map((p) => p.text).join(" ");
@@ -20,9 +20,9 @@ describe("hands-free tutor script", () => {
 describe("tutor speech stays short", () => {
   it("models English before meaning and again after the repetition prompt", () => {
     const parts = lessonInstruction("sayEn", word, "mz", true);
-    expect(parts.map((part) => part.lang)).toEqual(["en-US", "pt-PT", "pt-PT", "pt-PT", "en-US"]);
-    expect(parts[0]?.text).toBe(word.en);
-    expect(parts[4]?.text).toBe(word.en);
+    expect(parts.map((part) => part.lang)).toEqual(["en-US", "en-US", "en-US", "pt-PT", "pt-PT", "pt-PT", "en-US"]);
+    expect(parts.slice(0, 3).every((part) => part.text === word.en)).toBe(true);
+    expect(parts.at(-1)?.text).toBe(word.en);
     expect(lessonInstruction("sayPt", word, "pt" as never, true).every((part) => part.lang === "pt-PT")).toBe(true);
   });
 });
@@ -35,7 +35,7 @@ describe("topic 1.1 greetings teach like a teacher", () => {
     const hi = topic?.words.find((w) => w.en === "Hi");
     if (!hi) throw new Error("Missing Hi");
     const parts = lessonInstruction("sayEn", hi, "mz", true);
-    expect(parts.map((p) => p.text)).toEqual(["Hi", "Significa", "Oi", "Repete comigo em inglês:", "Hi"]);
+    expect(parts.map((p) => p.text)).toEqual(["Hi", "Hi", "Hi", "Significa", "Oi", "Repete comigo em inglês:", "Hi"]);
     expect(parts.at(-1)?.lang).toBe("en-US");
   });
   it("sayPt asks the meaning directly", () => {

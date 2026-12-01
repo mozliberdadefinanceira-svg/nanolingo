@@ -14,15 +14,11 @@ export function lessonInstruction(type: string, word: Word, locale: Locale, hand
   if (handsFree) {
     // Few utterances and few language switches: long mixed queues stall real speech engines.
     const en = { text: word.en, lang: "en-US" };
-    if (isClassOneWord(word)) {
-      if (type === "sayEn") return [en, { text: "Significa", lang }, { text: ptOf(word, locale), lang }, { text: "Repete comigo em inglês:", lang }, en];
-      if (type === "sayPt") return [en, { text: "E o que significa em português?", lang }];
-    }
+    // Every word: English three times, short meaning, "repete comigo", English last so the mic opens on it.
+    if (type === "sayEn") return [en, en, en, { text: "Significa", lang }, { text: ptOf(word, locale), lang }, { text: "Repete comigo em inglês:", lang }, en];
+    if (isClassOneWord(word) && type === "sayPt") return [en, { text: "E o que significa em português?", lang }];
     if (type === "sayPt") return [{ text: "Agora o significado. Em português significa:", lang }, { text: ptOf(word, locale), lang }, { text: "E o que significa esta palavra em português?", lang }];
     if (type === "inverted") return [{ text: "Como se diz em inglês:", lang }, { text: ptOf(word, locale), lang }, { text: "Responde em inglês.", lang }];
-    // Words with a teacher note get real-life context instead of the mechanical "repete comigo" script.
-    if (type === "sayEn" && word.note) return [en, { text: `${word.note} Em português, ${ptOf(word, locale)}. Agora diz tu:`, lang }, en];
-    if (type === "sayEn") return [en, { text: "Em português significa:", lang }, { text: ptOf(word, locale), lang }, { text: "Agora repete comigo em inglês:", lang }, en];
     return [en, { text: "Agora diz o significado em português.", lang }];
   }
   if (type === "sayPt") return [{ text: "Muito bem! Em português significa:", lang }, { text: ptOf(word, locale), lang }, { text: "Agora toca no microfone e diz em português.", lang }];
@@ -33,6 +29,11 @@ export function lessonInstruction(type: string, word: Word, locale: Locale, hand
     { text: type === "sayEn" ? "Agora toca no microfone e repete em inglês." : "Agora toca no microfone e diz o significado em português. Se precisares, toca em Ajuda.", lang },
   ];
 }
+
+/** Spoken once when a lesson starts, before the first word. */
+export const LESSON_OPENING = "Por favor, presta atenção às palavras em inglês e às palavras em português.";
+/** Flag rule, spoken before the first exercise and shown next to the microphone. */
+export const FLAG_RULE = "Regra do jogo: olha para a bandeira ao lado do microfone. Bandeira dos Estados Unidos: falas em inglês. Bandeira do teu país: falas em português.";
 
 export const GAME_GUIDES: Record<string, string> = {
   clock: "Lê o significado em português. Toca na palavra correspondente em inglês. O relógio só começa quando tocares em Começar partida.",

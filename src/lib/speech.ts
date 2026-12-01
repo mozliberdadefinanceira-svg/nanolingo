@@ -542,7 +542,7 @@ export const isMobileDevice = () => typeof navigator !== "undefined" && /Android
 /** Time the learner gets to start speaking before an early "no-speech" is accepted. */
 export const START_GRACE_MS = 8000;
 /** Phones need this long after app audio stops before the mic can record cleanly. */
-export const MOBILE_MIC_GAP_MS = 900;
+export const MOBILE_MIC_GAP_MS = 450;
 
 /**
  * Second language to try when the first attempt heard nothing: Android devices often lack the

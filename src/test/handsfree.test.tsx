@@ -32,7 +32,7 @@ class Recognition {
 }
 const word = { id: "handsfree-key", en: "key", pt: "chave" };
 let clock = Date.now();
-const MIC_GAP = 900;
+const MIC_GAP = 450;
 async function time(ms: number) { await act(async () => { await vi.advanceTimersByTimeAsync(ms); }); }
 async function finishAudio() {
   // Each onend queues exactly the next spoken part.
@@ -62,14 +62,14 @@ describe("hands-free lesson turns", () => {
     render(<Session handsFree initial={[step("sayEn", word)]} onFinish={() => {}} />);
     await time(250);
     expect(microphones).toHaveLength(0);
-    await finishAudio(); await time(MIC_GAP);
+    await finishAudio(); await finishAudio(); await time(MIC_GAP);
     expect(microphones).toHaveLength(1);
     expect(microphones[0]?.lang).toBe("en-US");
   });
   it("accepts ki, advances to Portuguese without a tap, and finishes after chave", async () => {
     const finish = vi.fn();
     render(<Session handsFree initial={[step("sayEn", word), step("sayPt", word)]} onFinish={finish} />);
-    await time(250); await finishAudio(); await time(MIC_GAP);
+    await time(250); await finishAudio(); await finishAudio(); await time(MIC_GAP);
     await act(async () => { microphones[0]?.reply("ki"); });
     expect(audios[0]?.text).toBe("Muito bem! Você pronunciou corretamente!");
     await finishAudio(); await time(1300); await time(400);
@@ -84,7 +84,7 @@ describe("hands-free lesson turns", () => {
   it("retries an unrelated response on the same word, with no failure XP", async () => {
     const finish = vi.fn();
     render(<Session handsFree initial={[step("sayEn", word)]} onFinish={finish} />);
-    await time(250); await finishAudio(); await time(MIC_GAP);
+    await time(250); await finishAudio(); await finishAudio(); await time(MIC_GAP);
     await act(async () => { microphones[0]?.reply("banana"); });
     expect(finish).not.toHaveBeenCalled();
     expect(microphones).toHaveLength(1);
@@ -96,7 +96,7 @@ describe("hands-free lesson turns", () => {
   });
   it("listens again after silence instead of switching to manual", async () => {
     render(<Session handsFree initial={[step("listen", word)]} onFinish={() => {}} />);
-    await time(250); await finishAudio(); await time(MIC_GAP);
+    await time(250); await finishAudio(); await finishAudio(); await time(MIC_GAP);
     await act(async () => { const mic = microphones[0]; mic?.onerror({ error: "no-speech" }); mic?.onend(); });
     await time(6000);
     await finishAudio(); await time(MIC_GAP);
@@ -105,7 +105,7 @@ describe("hands-free lesson turns", () => {
   });
   it("does not loop on denied permission and keeps manual retry available", async () => {
     render(<Session handsFree initial={[step("sayEn", word)]} onFinish={() => {}} />);
-    await time(250); await finishAudio(); await time(MIC_GAP);
+    await time(250); await finishAudio(); await finishAudio(); await time(MIC_GAP);
     await act(async () => { const mic = microphones[0]; mic?.onerror({ error: "not-allowed" }); mic?.onend(); });
     await time(20000);
     expect(microphones).toHaveLength(1);
@@ -114,6 +114,8 @@ describe("hands-free lesson turns", () => {
   it("retries the tutor's speech once by itself, then waits with the audio button and no microphone", async () => {
     render(<Session handsFree initial={[step("sayEn", word)]} onFinish={() => {}} />);
     await time(250);
+    await act(async () => { audios[0]?.onend?.(); await vi.advanceTimersByTimeAsync(0); });
+    audios.splice(0, 1);
     await act(async () => { audios[0]?.onerror?.(); });
     await time(1200);
     expect(audios.length).toBeGreaterThan(1);

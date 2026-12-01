@@ -288,7 +288,7 @@ export function syllabify(text: string): string {
   if (words.length > 1) return words.join("... ");
   const w = words[0] ?? "";
   const core = w.replace(/[^a-z']/gi, "");
-  let parts = core.match(/[^aeiouy]*[aeiouy]+(?:[^aeiouy]*$|[^aeiouy](?=[^aeiouy]))?/gi);
+  let parts: string[] | null = core.match(/[^aeiouy]*[aeiouy]+(?:[^aeiouy]*$|[^aeiouy](?=[^aeiouy]))?/gi);
   // A final silent "e" ("name", "time", "lives") is not its own syllable; "-le" ("table") and "-ted/-ded" are.
   if (parts && parts.length > 1) {
     const last = parts.at(-1)!;

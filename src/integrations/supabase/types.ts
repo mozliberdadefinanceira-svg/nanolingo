@@ -48,6 +48,7 @@ export type Database = {
           basic_price: number
           created_at: string
           expires_at: string
+          reset_v2: boolean
           user_id: string
         }
         ComputedFields: never
@@ -56,6 +57,7 @@ export type Database = {
           basic_price: number
           created_at?: string
           expires_at: string
+          reset_v2?: boolean
           user_id: string
         }
         Update: {
@@ -63,6 +65,7 @@ export type Database = {
           basic_price?: number
           created_at?: string
           expires_at?: string
+          reset_v2?: boolean
           user_id?: string
         }
         Relationships: [

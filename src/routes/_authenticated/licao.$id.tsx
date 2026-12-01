@@ -49,7 +49,7 @@ function Lesson() {
   const need = requiredPlan(id, p.profile?.level);
   const granted = grantedLesson(access.data, id, access.now.getTime());
   if (need !== "free" && !granted && !planAllows(access.data?.paidPlan ?? "free", id, p.profile?.level)) return <PlanLock need={need} level={p.profile?.level} title={`${topic.emoji} ${topicLabel(topic)}`} />;
-  if (!granted && !topicUnlocked(p, id)) return <Shell><p>Este tema ainda está fechado.</p><Link to="/" className="text-primary underline">Voltar</Link></Shell>;
+  if (!access.data?.isAdmin && !granted && !topicUnlocked(p, id)) return <Shell><p>Este tema ainda está fechado.</p><Link to="/" className="text-primary underline">Voltar</Link></Shell>;
 
   const allWords = [...topic.words, ...getPersonalItems(), ...focusWords(p)];
   const wordsFor = (ids: string[]) => ids.map((wordId) => allWords.find((word) => word.id === wordId)).filter((word): word is Word => !!word);

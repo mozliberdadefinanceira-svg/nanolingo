@@ -29,6 +29,13 @@
       "when": 1796154810020,
       "tag": "0003_launch_offer_on_first_view",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796155741366,
+      "tag": "0004_reset_launch_offers_100_200",
+      "breakpoints": true
     }
   ]
 }

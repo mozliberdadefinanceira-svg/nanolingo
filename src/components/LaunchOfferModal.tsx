@@ -29,7 +29,7 @@ export function LaunchOfferModal() {
       <h2 className="text-center font-display text-2xl font-extrabold text-primary">{active ? "Oferta exclusiva para ti!" : "A promoção terminou"}</h2>
       {active ? <>
         <p className="mt-1 text-center text-sm font-semibold text-muted-foreground">Preço especial de boas-vindas. Termina em:</p>
-        <time aria-label="Tempo restante da promoção" className="mx-auto mt-2 block w-fit rounded-2xl bg-primary px-4 py-2 font-mono text-4xl font-extrabold tabular-nums text-primary-foreground shadow-[var(--shadow-pop)]">{countdownText(offer.expires_at, now)}</time>
+        <time aria-label="Tempo restante da promoção" className="mx-auto mt-2 block w-fit rounded-2xl px-4 py-2 bg-red-950 font-mono text-4xl font-extrabold tabular-nums text-red-500 animate-pulse [text-shadow:0_0_12px_#ef4444,0_0_24px_#ef4444] shadow-[0_0_24px_rgba(239,68,68,0.5)]">{countdownText(offer.expires_at, now)}</time>
         <div className="mt-4 grid grid-cols-2 gap-3">
           {plans.map(p => <div key={p.name} className={`relative rounded-2xl border-2 p-3 text-center ${p.best ? "border-accent bg-accent/10" : "border-border"}`}>
             {p.best && <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-accent px-2 py-0.5 text-[10px] font-extrabold uppercase text-accent-foreground">Mais completo</span>}
@@ -43,4 +43,17 @@ export function LaunchOfferModal() {
       <button type="button" onClick={close} className="mt-2 w-full py-2 text-sm font-semibold text-muted-foreground">Pagar mais tarde</button>
     </div>
   </div>;
+}
+
+/** Prominent top-of-page promo bar with a glowing red countdown while the offer runs. */
+export function LaunchOfferBanner() {
+  const { data: offer } = useQuery({ queryKey: ["launch-offer-claim"], queryFn: () => claimLaunchOffer(), staleTime: Infinity, retry: false });
+  const now = useNow();
+  if (!offer || !activeLaunchOffer(offer, now)) return null;
+  return <Link to="/planos" className="mb-4 block rounded-3xl border-2 border-red-500 bg-gradient-to-r from-red-950 via-red-900 to-red-950 p-4 text-center text-white shadow-[0_0_30px_rgba(239,68,68,0.55)]">
+    <p className="flex items-center justify-center gap-1 text-sm font-extrabold uppercase tracking-wide"><Flame className="size-5 text-red-400" /> Promoção de lançamento</p>
+    <p className="mt-1 font-display text-lg font-bold">Básico <b className="text-2xl">{offer.basic_price} MT</b> · Avançado <b className="text-2xl">{offer.advanced_price} MT</b></p>
+    <p className="mt-1 text-xs font-semibold text-red-200">Termina em</p>
+    <time aria-label="Tempo restante da promoção" className="block font-mono text-3xl font-extrabold tabular-nums text-red-500 animate-pulse [text-shadow:0_0_12px_#ef4444,0_0_24px_#ef4444]">{countdownText(offer.expires_at, now)}</time>
+  </Link>;
 }

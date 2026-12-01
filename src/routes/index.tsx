@@ -20,7 +20,7 @@ import { Greeting } from "@/components/Greeting";
 import { mentorLine } from "@/lib/mentor";
 import { AudioInstruction } from "@/components/AudioInstruction";
 import { Button } from "@/components/ui/button";
-import { LaunchOfferModal } from "@/components/LaunchOfferModal";
+import { LaunchOfferBanner, LaunchOfferModal } from "@/components/LaunchOfferModal";
 import { WhatsAppShare } from "@/components/WhatsAppShare";
 
 import { SalesPage } from "@/components/SalesPage";
@@ -74,7 +74,7 @@ function Home() {
   // First visit: only the start button; the rest appears once learning begins.
   if (firstLesson && current) return (
     <Shell guide={false}>
-      {p.profile && <LaunchOfferModal />}
+      {p.profile && <><LaunchOfferBanner /><LaunchOfferModal /></>}
       <div className="flex flex-1 flex-col items-center justify-center gap-6 pb-8 text-center">
         <div>
           <h1 className="font-display text-4xl font-bold text-primary">NanoLingo</h1>
@@ -91,7 +91,7 @@ function Home() {
 
   return (
     <Shell>
-      {p.profile && <LaunchOfferModal />}
+      {p.profile && <><LaunchOfferBanner /><LaunchOfferModal /></>}
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-3xl font-bold text-primary">NanoLingo</h1>
@@ -162,7 +162,7 @@ function Home() {
       </div>
 
       <div id="classes-list">{LEVELS.filter((l) => showClasses || l.n === (activeLevel ?? 10)).map((l) => {
-        const open = levelAccessible(p, l.n) || l.topics.some(t => grantedLesson(access, t.id));
+        const open = !!access?.isAdmin || levelAccessible(p, l.n) || l.topics.some(t => grantedLesson(access, t.id));
         const mastery = levelMastery(p, l.n);
         return (
           <details key={l.n} className="group mb-4 overflow-hidden rounded-3xl border-2 border-border bg-card">
@@ -183,7 +183,7 @@ function Home() {
               {!open && <p className="mb-3 rounded-2xl bg-muted px-3 py-2 text-xs font-semibold text-muted-foreground">Passa no exame da {gradeName(l.n - 1, p.locale)} para praticar estes temas.</p>}
               <div className="space-y-2">
                 {l.topics.map((t) => {
-                  const tOpen = topicUnlocked(p, t.id) || grantedLesson(access, t.id);
+                  const tOpen = !!access?.isAdmin || topicUnlocked(p, t.id) || grantedLesson(access, t.id);
                   const inner = (
                     <div className={`flex items-center gap-3 rounded-2xl border-2 p-3 ${tOpen ? "border-border bg-card" : "border-transparent bg-muted/60"}`}>
                       <span className="text-2xl">{t.emoji}</span>

@@ -1,3 +1,4 @@
+import { useLessonAccess } from "@/lib/lesson-access-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { X, Timer } from "lucide-react";
@@ -26,6 +27,7 @@ type Phase = "intro" | "cleanup" | "exam" | "passed" | "failed" | "recovery";
 function Exam() {
   const n = Number(Route.useParams().level);
   const p = useProgress();
+  const admin = !!useLessonAccess().data?.isAdmin;
   const words = levelWords(n);
   const [phase, setPhase] = useState<Phase>("intro");
   const [steps, setSteps] = useState<Step[]>([]);
@@ -42,7 +44,7 @@ function Exam() {
     setPhase("exam");
   };
 
-  if (!levelUnlocked(p, n) || !words.length) return <Shell><p>Exame indisponível.</p><Link to="/" className="text-primary underline">Voltar</Link></Shell>;
+  if ((!levelUnlocked(p, n) && !admin) || !words.length) return <Shell><p>Exame indisponível.</p><Link to="/" className="text-primary underline">Voltar</Link></Shell>;
 
   return (
     <Shell nav={false}>

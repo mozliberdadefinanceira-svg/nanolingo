@@ -20,6 +20,7 @@ import { Greeting } from "@/components/Greeting";
 import { mentorLine } from "@/lib/mentor";
 import { AudioInstruction } from "@/components/AudioInstruction";
 import { Button } from "@/components/ui/button";
+import { LaunchOfferModal } from "@/components/LaunchOfferModal";
 import { WhatsAppShare } from "@/components/WhatsAppShare";
 
 import { SalesPage } from "@/components/SalesPage";
@@ -73,6 +74,7 @@ function Home() {
   // First visit: only the start button; the rest appears once learning begins.
   if (firstLesson && current) return (
     <Shell guide={false}>
+      {p.profile && <LaunchOfferModal />}
       <div className="flex flex-1 flex-col items-center justify-center gap-6 pb-8 text-center">
         <div>
           <h1 className="font-display text-4xl font-bold text-primary">NanoLingo</h1>
@@ -89,6 +91,7 @@ function Home() {
 
   return (
     <Shell>
+      {p.profile && <LaunchOfferModal />}
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-3xl font-bold text-primary">NanoLingo</h1>
@@ -198,7 +201,7 @@ function Home() {
                   if (idx === l.topics.length - 1) return [tile, <CheckpointTile key={`${l.n}-final`} n={l.n} part="final" />];
                   return tile;
                 })}
-                {levelUnlocked(p, l.n) ? (
+                {levelUnlocked(p, l.n) || access?.isAdmin ? (
                   <Link to="/exame/$level" params={{ level: String(l.n) }} className={`flex items-center gap-3 rounded-2xl border-2 border-dashed p-4 font-bold ${p.examsPassed.includes(l.n) ? "border-success text-success" : "border-primary text-primary"}`}>
                     <Trophy className="h-5 w-5" /> {p.examsPassed.includes(l.n) ? "Exame aprovado ✓" : `Exame da ${gradeName(l.n, p.locale)} · 12 perguntas`}
                   </Link>
@@ -245,7 +248,8 @@ function WarmupCard({ onDismiss }: { onDismiss: () => void }) {
 
 function CheckpointTile({ n, part }: { n: number; part: Checkpoint }) {
   const p = useProgress();
-  const open = checkpointUnlocked(p, n, part);
+  const { data: access } = useLessonAccess();
+  const open = checkpointUnlocked(p, n, part) || !!access?.isAdmin;
   const done = checkpointDone(p, n, part);
   const title = part === "meio" ? "Avaliação intermédia" : "Avaliação final da classe";
   const sub = done ? "Feita ✓ · podes repetir quando quiseres" : open ? (part === "meio" ? "Prática com tudo até aqui" : "Consolida a classe antes do exame") : "Abre quando concluíres os temas acima";

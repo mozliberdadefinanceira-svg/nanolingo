@@ -475,6 +475,7 @@ export type Database = {
       admin_partner_finance: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_partner_network: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_students: { Args: Record<PropertyKey, never>; Returns: Json }
+      claim_launch_offer: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

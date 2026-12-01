@@ -33,7 +33,7 @@ export function WhatsAppContact({ onFinish }: { onFinish?: () => void | Promise<
     <label className="block text-sm font-bold">Número de WhatsApp<div className="mt-1 flex items-center gap-2"><span className="shrink-0">+{c.dial}</span><Input aria-label="Número de WhatsApp" disabled={isPending} type="tel" inputMode="tel" autoComplete="tel-national" value={number} onChange={e => { edited.current=true; setNumber(limitNationalPhone(e.target.value, c)); setSaved(false); }} /></div></label>
     {(mutation.error || error) && <p role="alert" className="text-sm text-destructive">{mutation.error?.message ?? error?.message}</p>}
     {saved && !onFinish && <p role="status" className="text-sm text-success">WhatsApp guardado.</p>}
-    <Button className="h-12 w-full" disabled={!phone || isPending || mutation.isPending} onClick={() => mutation.mutate()}>{mutation.isPending ? "A guardar…" : onFinish ? "Finalizar e começar a aprender" : "Guardar WhatsApp"}</Button>
+    <Button className={`h-12 w-full ${onFinish ? "bg-[#25D366] text-white hover:bg-[#1ebe5a]" : ""}`} disabled={!phone || isPending || mutation.isPending} onClick={() => mutation.mutate()}>{mutation.isPending ? "A guardar…" : onFinish ? "Guardar o meu número" : "Guardar WhatsApp"}</Button>
     {onFinish && <Button variant="ghost" className="w-full text-sm text-muted-foreground" disabled={mutation.isPending} onClick={() => void onFinish()}>Adicionar mais tarde</Button>}
   </section>;
 }

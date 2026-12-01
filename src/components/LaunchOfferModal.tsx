@@ -1,0 +1,46 @@
+import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { Check, Flame, X } from "lucide-react";
+import { claimLaunchOffer } from "@/lib/plans.functions";
+import { activeLaunchOffer, countdownText, useNow } from "@/lib/launch-offer";
+
+const SEEN = "nanolingo:offer-dismissed";
+
+/** Shows the direct-account launch promotion once per visit while its 10-hour timer runs. */
+export function LaunchOfferModal() {
+  const { data: offer } = useQuery({ queryKey: ["launch-offer-claim"], queryFn: () => claimLaunchOffer(), staleTime: Infinity, retry: false });
+  const now = useNow();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (offer && activeLaunchOffer(offer, new Date()) && sessionStorage.getItem(SEEN) !== offer.expires_at) setOpen(true);
+  }, [offer]);
+  if (!open || !offer) return null;
+  const close = () => { sessionStorage.setItem(SEEN, offer.expires_at); setOpen(false); };
+  const active = activeLaunchOffer(offer, now);
+  const plans = [
+    { name: "Plano Básico", price: offer.basic_price, perks: ["Aulas essenciais por voz", "Pronúncia guiada"] },
+    { name: "Plano Avançado", price: offer.advanced_price, perks: ["Todas as classes e temas", "Exames e certificados"], best: true },
+  ];
+  return <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 p-3 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-label="Promoção de lançamento">
+    <div className="relative max-h-[94vh] w-full max-w-md overflow-y-auto rounded-3xl border-2 border-accent bg-card p-5 shadow-2xl animate-in fade-in zoom-in-95">
+      <button type="button" onClick={close} aria-label="Fechar" className="absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-muted text-muted-foreground hover:bg-muted/70"><X className="size-5" /></button>
+      <div className="mx-auto mb-2 grid size-14 place-items-center rounded-full bg-gradient-to-br from-accent to-primary text-primary-foreground shadow-lg"><Flame className="size-8" /></div>
+      <h2 className="text-center font-display text-2xl font-extrabold text-primary">{active ? "Oferta exclusiva para ti!" : "A promoção terminou"}</h2>
+      {active ? <>
+        <p className="mt-1 text-center text-sm font-semibold text-muted-foreground">Preço especial de boas-vindas. Termina em:</p>
+        <time aria-label="Tempo restante da promoção" className="mx-auto mt-2 block w-fit rounded-2xl bg-primary px-4 py-2 font-mono text-4xl font-extrabold tabular-nums text-primary-foreground shadow-[var(--shadow-pop)]">{countdownText(offer.expires_at, now)}</time>
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          {plans.map(p => <div key={p.name} className={`relative rounded-2xl border-2 p-3 text-center ${p.best ? "border-accent bg-accent/10" : "border-border"}`}>
+            {p.best && <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-accent px-2 py-0.5 text-[10px] font-extrabold uppercase text-accent-foreground">Mais completo</span>}
+            <p className="text-sm font-bold">{p.name}</p>
+            <p className="mt-1 font-display text-3xl font-extrabold text-primary">{p.price}<span className="text-base"> MT</span></p>
+            <ul className="mt-2 space-y-1 text-left text-xs">{p.perks.map(k => <li key={k} className="flex gap-1"><Check className="size-3.5 shrink-0 text-success" />{k}</li>)}</ul>
+          </div>)}
+        </div>
+      </> : <p className="mt-2 text-center text-sm text-muted-foreground">Os planos voltaram aos valores normais.</p>}
+      <Link to="/planos" onClick={close} className="mt-5 flex h-14 w-full items-center justify-center rounded-2xl bg-gradient-to-r from-primary to-accent font-display text-lg font-extrabold text-primary-foreground shadow-lg transition-transform active:scale-95">{active ? "Ativar agora" : "Ver planos"}</Link>
+      <button type="button" onClick={close} className="mt-2 w-full py-2 text-sm font-semibold text-muted-foreground">Pagar mais tarde</button>
+    </div>
+  </div>;
+}

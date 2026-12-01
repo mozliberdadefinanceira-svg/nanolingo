@@ -35,6 +35,12 @@ export const getLaunchOffer = createServerFn({ method: "POST" }).middleware([req
   return data;
 });
 
+export const claimLaunchOffer = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const { data, error } = await context.supabase.rpc("claim_launch_offer");
+  if (error) throw new Error("Não foi possível verificar a tua promoção.");
+  return data ? z.object({ basic_price: z.number(), advanced_price: z.number(), created_at: z.string(), expires_at: z.string() }).parse(data) : null;
+});
+
 export const getCheckout = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const [plan, info, profile, requests, expiry, offer] = await Promise.all([
     context.supabase.rpc("my_plan"), context.supabase.rpc("student_payment_info"),

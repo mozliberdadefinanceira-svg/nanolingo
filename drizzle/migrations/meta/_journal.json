@@ -22,6 +22,13 @@
       "when": 1796144348052,
       "tag": "0002_admin_full_access",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796154810020,
+      "tag": "0003_launch_offer_on_first_view",
+      "breakpoints": true
     }
   ]
 }

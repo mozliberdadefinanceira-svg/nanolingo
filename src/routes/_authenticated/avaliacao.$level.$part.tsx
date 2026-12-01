@@ -1,3 +1,4 @@
+import { useLessonAccess } from "@/lib/lesson-access-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { BookOpen, RotateCcw, X } from "lucide-react";
@@ -37,6 +38,7 @@ function Assessment() {
   const n = Number(level);
   const part: Checkpoint = raw === "final" ? "final" : "meio";
   const p = useProgress();
+  const admin = !!useLessonAccess().data?.isAdmin;
   const nav = useNavigate();
   const [steps] = useState(() => drillSteps(injectFocus(pickWords(n, part), focusWords(readProgress()), 2)));
   const [done, setDone] = useState<SessionResult | null>(null);
@@ -44,7 +46,7 @@ function Assessment() {
   const [drillDone, setDrillDone] = useState(false);
   const title = part === "meio" ? "Avaliação intermédia" : "Avaliação final";
 
-  if (!checkpointUnlocked(p, n, part)) return <Shell><p>Conclui os temas anteriores para abrir esta avaliação.</p><Link to="/" className="text-primary underline">Voltar</Link></Shell>;
+  if (!checkpointUnlocked(p, n, part) && !admin) return <Shell><p>Conclui os temas anteriores para abrir esta avaliação.</p><Link to="/" className="text-primary underline">Voltar</Link></Shell>;
 
   return (
     <Shell nav={false}>

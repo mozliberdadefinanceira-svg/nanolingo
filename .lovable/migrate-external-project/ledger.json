@@ -1,11 +1,11 @@
 [
-{"capability":"code, routes, lessons, voice, games, PWA","source":"github","outcome":"migrate","status":"verified","next_action":null},
-{"capability":"schema, RLS, SQL functions, triggers","source":"drizzle/migrations 0000-0008","outcome":"migrate","status":"verified","next_action":null},
+{"capability":"code, routes, sales page, lessons, voice, games, admin, PWA","source":"zip/github","outcome":"migrate","status":"verified","next_action":null},
+{"capability":"schema, RLS, SQL functions, triggers (payments M-Pesa/e-Mola/bank/Pix, partners)","source":"drizzle/migrations 0000-0006","outcome":"migrate","status":"verified","next_action":null},
 {"capability":"storage buckets payment-images, payment-proofs","source":"old Cloud","outcome":"migrate","status":"verified","next_action":null},
-{"capability":"images and lesson audio (44 files)","source":"old project CDN","outcome":"migrate","status":"verified","next_action":null},
+{"capability":"images, video and lesson audio (46 files)","source":"old project CDN","outcome":"migrate","status":"verified","next_action":null},
 {"capability":"email/phone password auth, auto-confirm","source":"old Cloud auth","outcome":"migrate","status":"verified","next_action":null},
 {"capability":"records (students, progress, payments, partners)","source":"old Cloud db","outcome":"migrate","status":"pending","next_action":"user exports tables as CSV"},
 {"capability":"auth identities","source":"old Cloud auth","outcome":"migrate","status":"pending","next_action":"user list export; otherwise students re-register"},
 {"capability":"admin role mozliberdadefinanceira@gmail.com","source":"roadmap","outcome":"migrate","status":"pending","next_action":"assign after the account is created here"},
-{"capability":"payment settings and payment images","source":"old admin panel","outcome":"migrate","status":"pending","next_action":"admin re-enters in Administração > Pagamentos or provides export"}
+{"capability":"payment settings and payment images","source":"old admin panel","outcome":"migrate","status":"pending","next_action":"admin re-enters in Administração > Pagamentos"}
 ]

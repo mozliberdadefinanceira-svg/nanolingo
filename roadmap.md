@@ -164,3 +164,9 @@
 ## Proteção do código de convite
 - [x] Preservar convite ao alternar login/cadastro e impedir edição de código recebido pelo link.
 - [x] 14 testes passaram; alternância, recarregamento e cadastro real enviando código original verificados; entrada manual sem link preservada.
+
+## Migração para este projeto
+- [x] Código, páginas, banco, armazenamento, áudios e imagens recriados.
+- [ ] Atribuir administrador depois que mozliberdadefinanceira@gmail.com criar conta aqui.
+- [ ] Reintroduzir dados de pagamento (M-Pesa, e-Mola, banco, Pix) em Administração › Pagamentos.
+- [ ] Importar alunos/progresso antigos se forem exportados.

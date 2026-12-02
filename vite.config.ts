@@ -24,7 +24,7 @@ export default defineConfig({
           globPatterns: ["**/*.{js,css,png,svg,webmanifest,woff2}"],
           navigateFallback: null,
           // Separate boot URL keeps ordinary HTML navigations NetworkFirst (never precache-first).
-          additionalManifestEntries: [{ url: "/?offline-shell=1", revision: null }],
+          additionalManifestEntries: [{ url: "/?offline-shell=1", revision: new Date().toISOString() }],
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,

@@ -40,12 +40,12 @@ describe("installation decisions", () => {
     stop = observeInstallation(); const next = vi.fn();
     render(<><InstallBanner /><InstallInvitation onContinue={next} /></>);
     const { prompt } = nativePrompt("accepted");
-    fireEvent.click(screen.getByRole("button", { name: "Instalar aplicativo" }));
-    await vi.waitFor(() => expect(prompt).toHaveBeenCalledTimes(1));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Instalar aplicativo" })); });
+    expect(prompt).toHaveBeenCalledTimes(1);
     expect(next).not.toHaveBeenCalled();
     act(() => { window.dispatchEvent(new Event("appinstalled")); });
     expect(next).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("button", { name: "Instalar", exact: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Instalar$/ })).toBeInTheDocument();
   });
   it("declining the native prompt does not advance or block the skip action", async () => {
     stop = observeInstallation(); const next = vi.fn();

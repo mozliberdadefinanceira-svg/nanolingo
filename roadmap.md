@@ -1,10 +1,11 @@
 # NanoLingo — expansão da trilha
 
 ## Instalação e reabertura offline (Ducma005x)
-- [ ] Corrigir páginas offline e conservar acesso local da conta sem chamadas bloqueantes à rede.
-- [ ] Convidar a instalar após as perguntas e antes do WhatsApp, com instalação nativa/iOS e opção de pular.
-- [ ] Manter convite no topo do navegador e sugerir instalação ao iniciar, sem barreiras no aplicativo instalado.
-- [ ] Testar os fluxos e verificar celular/computador; reabertura publicada depende da publicação das alterações.
+- [x] Corrigir páginas offline e conservar acesso local da conta sem chamadas bloqueantes à rede.
+- [x] Convidar a instalar após as perguntas e antes do WhatsApp, com instalação nativa/iOS e opção de pular.
+- [x] Manter convite no topo do navegador e sugerir instalação ao iniciar, sem barreiras no aplicativo instalado.
+- [x] 483 testes passaram; conta temporária verificou perguntas → instalação → WhatsApp, convite no navegador, entrada direta standalone simulada e navegação sem internet; computador e instruções iOS sem overflow. Worker gerado isoladamente com a configuração real abriu/recarregou rota não visitada offline.
+- [ ] Reabertura real no telemóvel instalado: aguarda publicação e telefone físico; pré-visualização não registra worker e não oferece instalação nativa real.
 
 ## Targeted storage security finding
 - [x] Load and fix only `lov_db_storage_objects_owner_unbound_v1_2a56cdb9d6d605d7`.

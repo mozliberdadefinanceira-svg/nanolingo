@@ -2,6 +2,18 @@
 export const LESSON_AUDIO_CACHE = "lesson-audio";
 let downloading: Promise<void> | undefined;
 
+export async function downloadLessonArt(urls: string[]): Promise<void> {
+  if (typeof caches === "undefined" || typeof navigator === "undefined" || !navigator.onLine) return;
+  try {
+    const cache = await caches.open("mascot-media");
+    await Promise.all(urls.map(async (url) => {
+      if (await cache.match(url)) return;
+      const response = await fetch(url);
+      if (response.ok) await cache.put(url, response);
+    }));
+  } catch { /* Retry on reconnect without blocking a lesson. */ }
+}
+
 export async function downloadLessonAudio(urls: string[]): Promise<void> {
   if (typeof caches === "undefined" || typeof navigator === "undefined" || !navigator.onLine) return;
   if (downloading) return downloading;

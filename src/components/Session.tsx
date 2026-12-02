@@ -546,7 +546,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
               <div className="size-container flex min-h-[7.5rem] flex-1 flex-col items-center justify-center gap-2 overflow-hidden rounded-3xl border-2 border-primary/30 bg-card px-4 py-3 text-center shadow-[var(--shadow-pop)]">
                 <span className="text-[11px] font-extrabold uppercase tracking-wide text-primary/70">Inglês</span>
                 <h2 className={`break-words font-display font-extrabold leading-[0.95] tracking-tight text-primary ${heroSize(s.word.en)}`}>{s.word.en}</h2>
-                <p className={compact ? "mt-1 text-base font-bold text-accent-foreground/80" : "mt-2 text-xl font-bold text-muted-foreground"} aria-label="Como se lê">🗣️ {pronunciationGuide(s.word.en)}</p>
+                <p className={compact ? "mt-1 text-base font-bold text-muted-foreground" : "mt-2 text-xl font-bold text-muted-foreground"} aria-label="Como se lê">🗣️ {pronunciationGuide(s.word.en)}</p>
                 <AudioBtns text={s.word.en} lang="en-US" compact={compact} />
               </div>
               <div className="size-container flex min-h-[7.5rem] flex-1 flex-col items-center justify-center gap-2 overflow-hidden rounded-3xl border-2 border-secondary bg-secondary px-4 py-3 text-center shadow-[var(--shadow-pop)]">

@@ -8,3 +8,9 @@
 
 - Launch offers are created by `claim_launch_offer()` on first display (not at signup), so the 10-hour timer starts when the student first sees it; referred, admin and paid accounts get none.
 - Admin bypass for level/checkpoint/exam locks comes from `getLessonAccess().isAdmin` (server role check), never client state.
+
+# Recorded lesson experience
+- Production speech resolves only through audio-catalog; missing personal text stays visible and never invokes browser synthesis, while legacy synthesis tests are explicitly isolated.
+- Cache whole public audio sprites on account activation/reconnect and play local Blobs with rate restored after metadata, so offline seeking and pitch-preserved slow speech survive mobile source resets.
+- Manual capture is the initial session/dialog mode; opted-in automatic turns use the shared handsfree rules, and unsupported offline recognition offers keyboard access rather than compulsory recording/self-scoring.
+- Keep curated pronunciation overrides above the bundled CMU phoneme dictionary, so all curriculum reading aids remain available offline.

@@ -23,20 +23,12 @@ export const isHandsFreeUnlocked = () => unlocked;
 export function subscribeUnlock(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; }
 
 /** Must run inside the learner's tap so mobile browsers allow later automatic speech. */
-export function unlockHandsFree(primeWithSilence = true) {
+export function unlockHandsFree(_primeWithSilence = true) {
   unlocked = true;
   try {
-    const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
-    synth?.resume();
     const Ctx = typeof window !== "undefined" ? (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext) : undefined;
     if (Ctx) { const ctx = new Ctx(); void ctx.resume().finally(() => { void ctx.close(); }); }
-    // When Começar immediately speaks the tutor instruction, that real utterance is the primer.
-    // A silent utterance here would be cancelled at once and can make Android drop the lesson audio.
-    if (primeWithSilence && synth && typeof SpeechSynthesisUtterance !== "undefined") {
-      const u = new SpeechSynthesisUtterance(" ");
-      u.volume = 0;
-      synth.speak(u);
-    }
+    // Real recorded audio unlocks through the same gesture; never prime device synthesis.
   } catch { /* audio unlock is best effort */ }
   listeners.forEach((fn) => fn());
 }
@@ -44,7 +36,7 @@ export function unlockHandsFree(primeWithSilence = true) {
 export type SilenceAction = "retry" | "reteach" | "advance" | "manual";
 /** What an automatic turn does after hearing nothing. Denied mic is the only case that needs the learner's hands. */
 export function silenceAction(silences: number, teaching: boolean, error?: string | null): SilenceAction {
-  if (error === "not-allowed" || error === "unsupported") return "manual";
+  if (error === "not-allowed" || error === "unsupported" || error === "offline" || error === "language") return "manual";
   if (silences < MAX_SILENCES) return "retry";
   return teaching ? "reteach" : "advance";
 }

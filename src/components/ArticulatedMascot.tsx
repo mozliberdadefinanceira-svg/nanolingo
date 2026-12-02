@@ -1,11 +1,13 @@
 import { useId } from "react";
 import { MASCOT_ASSETS } from "@/lib/mentor";
 import { cn } from "@/lib/utils";
+import { useCachedMedia } from "@/hooks/use-cached-media";
 
 /** Independently pivot the original artwork; no replacement character or generated face. */
 export function ArticulatedMascot({ speaking, listening, celebrating, className }: { speaking: boolean; listening: boolean; celebrating: boolean; className?: string | undefined }) {
   const id = useId().replace(/:/g, "");
-  const image = <image href={MASCOT_ASSETS.full} width="778" height="841" />;
+  const art = useCachedMedia(MASCOT_ASSETS.full);
+  const image = <image href={art} width="778" height="841" />;
   const regions = {
     torso: "270,398 504,390 556,586 522,677 279,677 214,575",
     head: "124,0 561,0 586,319 545,384 462,416 299,409 228,383 207,326 126,322",

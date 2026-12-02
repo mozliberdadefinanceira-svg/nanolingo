@@ -172,8 +172,10 @@
 - [ ] Importar alunos/progresso antigos se forem exportados.
 
 ## Áudio gravado e aulas sem dados móveis
-- [ ] Remover voz sintética e completar instruções gravadas; velocidades lentas usam gravações.
-- [ ] Remover gravação/auto-confirmação offline obrigatória, preservando reconhecimento local quando disponível.
-- [ ] Descarregar e conservar todas as coleções após cadastro/login, com retoma online.
-- [ ] Manter guia de pronúncia em todas as etapas e cobrir vocabulário das dez classes.
-- [ ] Microfone manual por padrão, alternância automática e testes autenticados.
+- [x] Remover voz sintética e gravar abertura, transição, bandeiras e feedback; velocidades lentas usam áudio real com tom preservado.
+- [x] Remover gravação/auto-confirmação offline obrigatória, preservando reconhecimento local quando disponível e teclado quando não existe.
+- [x] Descarregar e conservar as 42 coleções (~216 MB) após cadastro/login, com retoma online; preparar página da primeira aula e mascote antes de abrir.
+- [x] Manter guia legível em todas as etapas/exercícios com dicionário fonético para as dez classes.
+- [x] Microfone manual por padrão, alternância automática; conta temporária abriu primeira aula só depois de desligar a rede, ouviu áudios locais a 0,6/0,78/1×, respondeu e avançou com reconhecimento simulado, sem síntese.
+- [ ] Gravar 15 orientações adicionais (jogos, modo sem microfone, aquecimento, objetos e cápsulas): geração recusada por créditos insuficientes; textos continuam visíveis sem síntese. Lista em `src/lib/pending-audio-prompts.json`.
+- [ ] Verificar reconhecimento/qualidade auditiva em telefone físico e reabertura offline na versão publicada: ambiente disponível é pré-visualização sem worker, microfone de teste simulado.

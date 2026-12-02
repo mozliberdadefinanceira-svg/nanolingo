@@ -18,8 +18,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { startCloudSync, stopCloudSync } from "../lib/cloud-sync";
 import { activateLocalAccount, forgetLocalAccount, localAccountId, subscribeAccount } from "../lib/local-account";
 import { purgeVoiceDatabase } from "../lib/voice-capsules";
-import { downloadLessonAudio } from "../lib/audio-downloads";
+import { downloadLessonAudio, downloadLessonArt } from "../lib/audio-downloads";
 import { lessonAudioUrls } from "../lib/audio-catalog";
+import { prepareOfflineRecognition } from "../lib/offline-recognition";
+import { lessonAccessQuery } from "../lib/lesson-access-query";
+import { MASCOT_ASSETS } from "../lib/mentor";
 
 function NotFoundComponent() {
   return (
@@ -137,11 +140,20 @@ function RootComponent() {
   useEffect(() => { void registerOffline(); primeSpeechOnFirstTap(); }, []);
   useEffect(() => {
     if (!userId) return;
-    const download = () => { void downloadLessonAudio(lessonAudioUrls()); };
+    const download = () => {
+      void downloadLessonAudio(lessonAudioUrls());
+      void downloadLessonArt(Object.values(MASCOT_ASSETS));
+      void prepareOfflineRecognition();
+      // Load the lesson screen and the server-verified access result before a first offline visit.
+      if (navigator.onLine) {
+        void router.preloadRoute({ to: "/licao/$id", params: { id: "1.1" } }).catch(() => undefined);
+        void queryClient.prefetchQuery(lessonAccessQuery);
+      }
+    };
     download();
     window.addEventListener("online", download);
     return () => window.removeEventListener("online", download);
-  }, [userId]);
+  }, [userId, router, queryClient]);
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (session?.user && (event === "INITIAL_SESSION" || event === "SIGNED_IN")) {

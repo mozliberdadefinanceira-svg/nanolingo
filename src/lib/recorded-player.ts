@@ -13,10 +13,13 @@ export type RecordedPlayback = {
 export function playRecordedClip(clip: RecordedClip, callbacks: RecordedPlayback = {}): () => void {
   if (typeof Audio === "undefined") { callbacks.onError?.(); return () => {}; }
   const fromCache = typeof caches !== "undefined";
-  const audio = new Audio(fromCache ? "" : clip.url);
+  const audio = fromCache ? new Audio() : new Audio(clip.url);
   let localUrl: string | undefined;
   audio.preload = "auto";
-  audio.playbackRate = (callbacks.rate ?? 1) * paceFactor();
+  const playbackRate = (callbacks.rate ?? 1) * paceFactor();
+  audio.defaultPlaybackRate = playbackRate;
+  audio.playbackRate = playbackRate;
+  audio.preservesPitch = true;
   let stopped = false;
   let started = false;
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -69,6 +72,8 @@ export function playRecordedClip(clip: RecordedClip, callbacks: RecordedPlayback
   };
   audio.onloadedmetadata = () => {
     if (stopped) return;
+    // Setting a Blob source can reset the element's rate on mobile Chromium.
+    audio.playbackRate = playbackRate;
     try { audio.currentTime = clip.start; } catch { fail(); return; }
     attemptPlay();
   };

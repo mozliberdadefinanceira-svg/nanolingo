@@ -8,6 +8,7 @@ const PHONETIC_GUIDES: Record<string, string> = dictionary;
  * American English audio remains the model learners should copy.
  */
 const GUIDES: Record<string, string> = {
+  "wi-fi": "uái-fái",
   a: "â", about: "â-báut", after: "áf-târ", afternoon: "af-târ-nún", again: "â-guén",
   all: "ól", already: "ól-ré-di", am: "ém", ambulance: "ém-biâ-lâns", an: "én", and: "énd",
   are: "ar", airport: "ér-pôrt", arrived: "â-ráivd", at: "ét", away: "â-uêi",

@@ -14,13 +14,15 @@ import { AudioInstruction } from "@/components/AudioInstruction";
 import { Link } from "@tanstack/react-router";
 import { RewardCollection } from "@/components/RewardCollection";
 import { reactionLine, type MentorEmotion } from "@/lib/mentor-reactions";
+import { useCachedMedia } from "@/hooks/use-cached-media";
 
 type Crop = keyof typeof MASCOT_ASSETS;
 
 export function Mascot({ crop = "full", celebrating = false, listening = false, className }: { crop?: Crop; celebrating?: boolean; listening?: boolean; className?: string }) {
   const speaking = useSyncExternalStore(subscribeSpeech, isSpeechActive, () => false);
+  const art = useCachedMedia(MASCOT_ASSETS[crop]);
   if (crop === "full") return <ArticulatedMascot speaking={speaking} listening={listening} celebrating={celebrating} className={className} />;
-  return <img src={MASCOT_ASSETS[crop]} alt="NanoLingo, o teu mentor, com o livro B2" draggable={false}
+  return <img src={art} alt="NanoLingo, o teu mentor, com o livro B2" draggable={false}
     className={cn("object-contain", celebrating ? "mentor-celebrate" : "mentor-breathe", className)} />;
 }
 

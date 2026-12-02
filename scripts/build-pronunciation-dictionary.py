@@ -1,7 +1,7 @@
 """Build browser-safe Portuguese approximations from CMUdict (BSD licensed phoneme dictionary)."""
 import cmudict,json,re
 from pathlib import Path
-phones={'AA':'ó','AE':'é','AH':'â','AO':'ó','AW':'áu','AY':'ái','B':'b','CH':'tch','D':'d','DH':'d','EH':'é','ER':'âr','EY':'êi','F':'f','G':'g','HH':'h','IH':'i','IY':'í','JH':'dj','K':'k','L':'l','M':'m','N':'n','NG':'ng','OW':'ôu','OY':'ói','P':'p','R':'r','S':'s','SH':'ch','T':'t','TH':'th','UH':'u','UW':'ú','V':'v','W':'u','Y':'i','Z':'z','ZH':'j'}
+phones={'AA':'á','AE':'é','AH':'â','AO':'ó','AW':'áu','AY':'ái','B':'b','CH':'tch','D':'d','DH':'d','EH':'é','ER':'âr','EY':'êi','F':'f','G':'g','HH':'h','IH':'i','IY':'í','JH':'dj','K':'k','L':'l','M':'m','N':'n','NG':'ng','OW':'ôu','OY':'ói','P':'p','R':'r','S':'s','SH':'ch','T':'t','TH':'th','UH':'u','UW':'ú','V':'v','W':'u','Y':'i','Z':'z','ZH':'j'}
 vowels={'AA','AE','AH','AO','AW','AY','EH','ER','EY','IH','IY','OW','OY','UH','UW'}
 lex=cmudict.dict(); result={}; missing=[]
 texts=json.loads(Path('/tmp/nanolingo-update/vocabulary.json').read_text())

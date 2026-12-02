@@ -1,5 +1,11 @@
 # NanoLingo — expansão da trilha
 
+## Instalação e reabertura offline (Ducma005x)
+- [ ] Corrigir páginas offline e conservar acesso local da conta sem chamadas bloqueantes à rede.
+- [ ] Convidar a instalar após as perguntas e antes do WhatsApp, com instalação nativa/iOS e opção de pular.
+- [ ] Manter convite no topo do navegador e sugerir instalação ao iniciar, sem barreiras no aplicativo instalado.
+- [ ] Testar os fluxos e verificar celular/computador; reabertura publicada depende da publicação das alterações.
+
 ## Targeted storage security finding
 - [x] Load and fix only `lov_db_storage_objects_owner_unbound_v1_2a56cdb9d6d605d7`.
 - [x] Remove broad student reads, preserve authenticated signed checkout images, verify direct access is denied, and mark the finding resolved; no other finding changed.

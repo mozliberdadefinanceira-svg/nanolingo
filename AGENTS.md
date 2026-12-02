@@ -64,3 +64,6 @@ use the editor.
 - pt TTS: one locked pt-BR voice + `ptText`, no pt clips; `noMic` → tap choices + back-to-mic (games/mission via MicButton `tap`); `accentKey` = no UK/US penalty.
 - Games use shared vocabulary and sentence selectors; exercises speak just the word.
 - Receipt AI only sets `ai_approved_at` (service-role RPC); commissions only on admin approval.
+- Observe PWA installation once through the shared install store; onboarding and lesson-start prompts use it so standalone learners never face an install barrier.
+- Keep offline navigation NetworkFirst with a precached public root fallback and explicitly seed pages in the registration wrapper; ordinary fetch warm-ups are not navigation requests.
+- Restore the known device owner before offline session refresh; persist only account-scoped lesson availability, never admin status, while cloud operations retain server authorization.

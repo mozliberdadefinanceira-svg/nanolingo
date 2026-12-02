@@ -64,6 +64,12 @@ export async function flushAndForget() {
 
 /** Session check that keeps working offline: validate with the server when online, trust the saved session otherwise. */
 export async function signedInUserId(): Promise<string | null> {
+  // getSession may wait for token refresh, even offline; restore the known device owner first.
+  // This opens only device-local learning. All cloud reads/admin actions still verify the bearer.
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    const owner = localStorage.getItem("nanolingo:owner");
+    if (owner) { activateLocalAccount(owner); return owner; }
+  }
   const { data } = await supabase.auth.getSession();
   if (!data.session) { activateLocalAccount(null); return null; }
   if (typeof navigator !== "undefined" && !navigator.onLine) { activateLocalAccount(data.session.user.id); return data.session.user.id; }

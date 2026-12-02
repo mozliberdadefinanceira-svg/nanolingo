@@ -1,7 +1,16 @@
 import { MASCOT_ASSETS } from "./mentor";
+import { LEVELS } from "./content";
 
 const PREVIEW_LABEL = /^(?:id-preview|preview)(?:-[a-z0-9]+)?--.+$/;
-const ROUTES = ["/", "/jogos", "/coisas", "/definicoes", "/aquecimento"];
+const ROUTES = ["/", "/jogos", "/coisas", "/definicoes", "/aquecimento", "/dialogos", "/voz", ...LEVELS.flatMap((level) => level.topics.map((topic) => `/licao/${topic.id}`))];
+
+/** Normal fetch requests do not match Workbox's navigation rule: put their HTML explicitly. */
+export async function saveOfflinePage(pages: Cache, path: string) {
+  try {
+    const response = await fetch(path, { credentials: "same-origin" });
+    if (response.ok && !response.redirected && response.headers.get("content-type")?.includes("text/html")) await pages.put(path, response);
+  } catch { /* Keep the last successful page when reconnecting fails. */ }
+}
 
 function refused(): boolean {
   if (!import.meta.env.PROD) return true;
@@ -18,20 +27,17 @@ export async function registerOffline() {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
   if (refused()) {
     const regs = await navigator.serviceWorker.getRegistrations();
-    await Promise.all(regs.filter((r) => r.active?.scriptURL.endsWith("/sw.js")).map((r) => r.unregister()));
+    await Promise.all(regs.filter((r) => [r.active, r.waiting, r.installing].some((worker) => worker && new URL(worker.scriptURL).pathname === "/sw.js")).map((r) => r.unregister()));
     return;
   }
   const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
   await navigator.serviceWorker.ready;
-  // TanStack has no index.html fallback: seed this first navigation before the worker controls it.
+  // TanStack has no index.html: save actual HTML before the worker controls this tab.
   const pages = await caches.open(`workbox-runtime-${registration.scope}`);
-  try {
-    if (!(await pages.match(location.pathname))) {
-      const response = await fetch(location.pathname, { credentials: "same-origin" });
-      if (response.ok) await pages.put(location.pathname, response);
-    }
-  } catch { /* Already offline: retain any earlier saved pages. */ }
-  // Warm the main pages so every area opens without data.
-  ROUTES.forEach((r) => fetch(r, { credentials: "same-origin" }).catch(() => {}));
+  await saveOfflinePage(pages, location.pathname);
+  // Sequential download avoids flooding a phone; refresh again after reconnect.
+  const warmPages = async () => { for (const route of ROUTES) { if (!navigator.onLine) return; await saveOfflinePage(pages, route); } };
+  void warmPages();
+  window.addEventListener("online", () => { void warmPages(); });
   Object.values(MASCOT_ASSETS).forEach((url) => fetch(url).catch(() => {}));
 }

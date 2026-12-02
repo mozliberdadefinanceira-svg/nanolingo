@@ -23,6 +23,7 @@ import { lessonAudioUrls } from "../lib/audio-catalog";
 import { prepareOfflineRecognition } from "../lib/offline-recognition";
 import { lessonAccessQuery } from "../lib/lesson-access-query";
 import { MASCOT_ASSETS } from "../lib/mentor";
+import { observeInstallation } from "../lib/install";
 
 function NotFoundComponent() {
   return (
@@ -137,7 +138,7 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const userId = useSyncExternalStore(subscribeAccount, localAccountId, () => null);
   const router = useRouter();
-  useEffect(() => { void registerOffline(); primeSpeechOnFirstTap(); }, []);
+  useEffect(() => { void registerOffline().catch(() => undefined); primeSpeechOnFirstTap(); return observeInstallation(); }, []);
   useEffect(() => {
     if (!userId) return;
     const download = () => {

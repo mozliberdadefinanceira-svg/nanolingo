@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Check, Flame, X } from "lucide-react";
 import { claimLaunchOffer } from "@/lib/plans.functions";
 import { activeLaunchOffer, countdownText, useNow } from "@/lib/launch-offer";
+import { useInstallation } from "@/lib/install";
 
 const SEEN = "nanolingo:offer-dismissed";
 
@@ -47,10 +48,11 @@ export function LaunchOfferModal() {
 
 /** Prominent top-of-page promo bar with a glowing red countdown while the offer runs. */
 export function LaunchOfferBanner() {
+  const { standalone } = useInstallation();
   const { data: offer } = useQuery({ queryKey: ["launch-offer-claim"], queryFn: () => claimLaunchOffer(), staleTime: Infinity, retry: false });
   const now = useNow();
   if (!offer || !activeLaunchOffer(offer, now)) return null;
-  return <Link to="/planos" className="sticky top-2 z-40 mb-4 block rounded-3xl border-2 border-red-500 bg-gradient-to-r from-red-950 via-red-900 to-red-950 p-4 text-center text-white shadow-[0_0_30px_rgba(239,68,68,0.55)]">
+  return <Link to="/planos" className={`sticky ${standalone ? "top-2" : "top-16"} z-30 mb-4 block rounded-3xl border-2 border-red-500 bg-gradient-to-r from-red-950 via-red-900 to-red-950 p-4 text-center text-white shadow-[0_0_30px_rgba(239,68,68,0.55)]`}>
     <p className="flex items-center justify-center gap-1 text-sm font-extrabold uppercase tracking-wide"><Flame className="size-5 text-red-400" /> Promoção de lançamento</p>
     <p className="mt-1 font-display text-lg font-bold">Básico <b className="text-2xl">{offer.basic_price} MT</b> · Avançado <b className="text-2xl">{offer.advanced_price} MT</b></p>
     <p className="mt-1 text-xs font-semibold text-red-200">Termina em</p>

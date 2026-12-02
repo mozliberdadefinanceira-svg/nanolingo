@@ -5,6 +5,7 @@ import { update } from "@/lib/progress";
 import { WELCOME_STEPS, type WelcomeOption } from "@/lib/welcome";
 import { WhatsAppContact } from "@/components/WhatsAppContact";
 import { Button } from "@/components/ui/button";
+import { InstallInvitation } from "@/components/InstallApp";
 
 export const Route = createFileRoute("/_authenticated/boas-vindas")({
   head: () => ({ meta: [
@@ -43,7 +44,9 @@ function Welcome() {
     await nav({ to: "/", replace: true });
   }
 
-  if (step === STEPS.length) return <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-3 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-label="Contacto WhatsApp">
+  if (step === STEPS.length) return <div className="mx-auto flex min-h-dvh max-w-md items-center bg-background px-5 py-8"><InstallInvitation onContinue={() => setStep(STEPS.length + 1)} /></div>;
+
+  if (step === STEPS.length + 1) return <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-3 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-label="Contacto WhatsApp">
     <div className="max-h-[94vh] w-full max-w-md overflow-y-auto rounded-3xl bg-card shadow-2xl animate-in fade-in slide-in-from-bottom-6">
       <div className="flex items-center gap-3 rounded-t-3xl bg-[#25D366] px-5 py-4 text-white">
         <svg viewBox="0 0 24 24" className="size-10 shrink-0" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>

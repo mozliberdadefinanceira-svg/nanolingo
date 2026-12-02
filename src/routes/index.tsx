@@ -22,6 +22,7 @@ import { AudioInstruction } from "@/components/AudioInstruction";
 import { Button } from "@/components/ui/button";
 import { LaunchOfferBanner, LaunchOfferModal } from "@/components/LaunchOfferModal";
 import { WhatsAppShare } from "@/components/WhatsAppShare";
+import { StartLessonButton } from "@/components/InstallApp";
 
 import { SalesPage } from "@/components/SalesPage";
 import { salesPricesQuery } from "@/lib/sales.functions";
@@ -81,9 +82,9 @@ function Home() {
           <p className="text-sm font-semibold text-muted-foreground">Do zero à vida real · inglês americano</p>
         </div>
         <Mentor crop="half" />
-        <Button asChild className="h-auto w-full whitespace-normal rounded-3xl py-7 font-display text-2xl font-extrabold shadow-lg ring-4 ring-primary/25 animate-pulse motion-reduce:animate-none [animation-duration:2.5s] active:scale-95"><Link to="/licao/$id" params={{ id: current.id }}>
+        <StartLessonButton id={current.id} className="h-auto w-full whitespace-normal rounded-3xl py-7 font-display text-2xl font-extrabold shadow-lg ring-4 ring-primary/25 animate-pulse motion-reduce:animate-none [animation-duration:2.5s] active:scale-95">
           <Play className="size-8! fill-current" /> Começar a aprender
-        </Link></Button>
+        </StartLessonButton>
         <p className="text-sm text-muted-foreground">{current.emoji} {topicLabel(current)} · ~5 min</p>
       </div>
     </Shell>
@@ -114,9 +115,9 @@ function Home() {
           {review > 0 && ` · ${review} para rever`}
         </p>
         {current ? (
-          <Button asChild className="mt-4 h-auto w-full whitespace-normal rounded-3xl py-6 font-display text-xl font-extrabold shadow-lg ring-4 ring-primary/25 animate-pulse motion-reduce:animate-none [animation-duration:2.5s] active:scale-95"><Link to="/licao/$id" params={{ id: current.id }}>
+          <StartLessonButton id={current.id} className="mt-4 h-auto w-full whitespace-normal rounded-3xl py-6 font-display text-xl font-extrabold shadow-lg ring-4 ring-primary/25 animate-pulse motion-reduce:animate-none [animation-duration:2.5s] active:scale-95">
             <Play className="size-7! fill-current" /> {firstLesson ? "Começar minha 1ª lição" : "Continuar a próxima lição"}
-          </Link></Button>
+          </StartLessonButton>
         ) : finished ? (
           <Link to="/jogos" className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-card px-5 py-3 font-bold text-primary">
             <Play className="h-5 w-5" /> Praticar nos jogos

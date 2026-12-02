@@ -23,6 +23,8 @@ export default defineConfig({
         workbox: {
           globPatterns: ["**/*.{js,css,png,svg,webmanifest,woff2}"],
           navigateFallback: null,
+          // Separate boot URL keeps ordinary HTML navigations NetworkFirst (never precache-first).
+          additionalManifestEntries: [{ url: "/?offline-shell=1", revision: null }],
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
@@ -38,12 +40,12 @@ export default defineConfig({
               options: { cacheName: "mascot-media", cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 30 } },
             },
             {
-              urlPattern: ({ request, url }) => request.mode === "navigate" && !url.pathname.startsWith("/~oauth"),
+              urlPattern: ({ request, url, sameOrigin }) => sameOrigin && request.mode === "navigate" && !url.pathname.startsWith("/~oauth"),
               handler: "NetworkFirst",
-              options: { networkTimeoutSeconds: 3 },
+              options: { networkTimeoutSeconds: 3, precacheFallback: { fallbackURL: "/?offline-shell=1" } },
             },
             {
-              urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/assets/"),
+              urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/assets/") && /[.-][a-zA-Z0-9_-]{8,}\.(js|css|woff2|png|svg)$/.test(url.pathname),
               handler: "CacheFirst",
               options: { cacheName: "assets", expiration: { maxEntries: 200 } },
             },

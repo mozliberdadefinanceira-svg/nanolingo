@@ -18,6 +18,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { startCloudSync, stopCloudSync } from "../lib/cloud-sync";
 import { activateLocalAccount, forgetLocalAccount, localAccountId, subscribeAccount } from "../lib/local-account";
 import { purgeVoiceDatabase } from "../lib/voice-capsules";
+import { downloadLessonAudio } from "../lib/audio-downloads";
+import { lessonAudioUrls } from "../lib/audio-catalog";
 
 function NotFoundComponent() {
   return (
@@ -133,6 +135,13 @@ function RootComponent() {
   const userId = useSyncExternalStore(subscribeAccount, localAccountId, () => null);
   const router = useRouter();
   useEffect(() => { void registerOffline(); primeSpeechOnFirstTap(); }, []);
+  useEffect(() => {
+    if (!userId) return;
+    const download = () => { void downloadLessonAudio(lessonAudioUrls()); };
+    download();
+    window.addEventListener("online", download);
+    return () => window.removeEventListener("online", download);
+  }, [userId]);
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (session?.user && (event === "INITIAL_SESSION" || event === "SIGNED_IN")) {

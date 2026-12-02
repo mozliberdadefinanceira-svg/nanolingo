@@ -14,6 +14,7 @@ export default defineConfig({
   vite: {
     plugins: [
       VitePWA({
+        outDir: "dist/client",
         registerType: "autoUpdate",
         injectRegister: null,
         manifest: false,
@@ -29,7 +30,7 @@ export default defineConfig({
             {
               urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/__l5e/assets-v1/") && url.pathname.endsWith(".mp3"),
               handler: "CacheFirst",
-              options: { cacheName: "lesson-audio", cacheableResponse: { statuses: [200] }, rangeRequests: true, expiration: { maxEntries: 50, maxAgeSeconds: 180 * 24 * 60 * 60 } },
+              options: { cacheName: "lesson-audio", cacheableResponse: { statuses: [200] }, rangeRequests: true },
             },
             {
               urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/__l5e/assets-v1/"),
@@ -39,7 +40,7 @@ export default defineConfig({
             {
               urlPattern: ({ request, url }) => request.mode === "navigate" && !url.pathname.startsWith("/~oauth"),
               handler: "NetworkFirst",
-              options: { cacheName: "pages", networkTimeoutSeconds: 3, expiration: { maxEntries: 60 } },
+              options: { networkTimeoutSeconds: 3 },
             },
             {
               urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/assets/"),

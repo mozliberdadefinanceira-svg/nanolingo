@@ -1,23 +1,15 @@
-import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Keyboard, Stethoscope, Volume2, WifiOff } from "lucide-react";
+import { Keyboard, Stethoscope, Volume2 } from "lucide-react";
 import { speak, type ListenError } from "@/lib/speech";
-import { OfflinePractice, type PracticeTarget } from "@/components/OfflinePractice";
-
-/** Recognition can't work here at all, so offline practice opens on its own. */
-const AUTO_PRACTICE: ListenError[] = ["offline", "unsupported", "language"];
-/** The mic itself is unavailable: recording would fail too. */
-const NO_MIC: ListenError[] = ["not-allowed", "audio-capture"];
+import { type PracticeTarget } from "@/components/OfflinePractice";
+import { Button } from "@/components/ui/button";
 
 /** Live feedback while the learner speaks (from recognition events, no second audio stream) and a way out when nothing was heard. */
 export function VoiceLive({ on, ready = true, speaking, interim, message, error, onKeyboard, answer, practice, compact = false }: {
   on: boolean; ready?: boolean; speaking: boolean; interim: string; message: string | null; error?: ListenError | null;
   onKeyboard?: (() => void) | undefined; answer?: string | undefined; practice?: PracticeTarget | undefined; compact?: boolean;
 }) {
-  const [openPractice, setOpenPractice] = useState(false);
   if (!on && !message) return null;
-  const canPractice = !!practice && !!error && !NO_MIC.includes(error);
-  const showPractice = canPractice && (openPractice || AUTO_PRACTICE.includes(error!));
   return (
     <div className={compact ? "flex w-full max-w-sm flex-col items-center gap-1" : "flex w-full max-w-sm flex-col items-center gap-2"} aria-live="polite">
       {on && <>
@@ -42,14 +34,12 @@ export function VoiceLive({ on, ready = true, speaking, interim, message, error,
             </ol>
           )}
           <div className="mt-3 flex flex-wrap justify-center gap-2">
-            {canPractice && !showPractice && <button onClick={() => setOpenPractice(true)} className="flex items-center gap-1 rounded-xl bg-primary px-3 py-2 font-bold text-primary-foreground"><WifiOff className="h-4 w-4" />Praticar offline</button>}
-            {onKeyboard && <button onClick={onKeyboard} className={`flex items-center gap-1 rounded-xl px-3 py-2 font-bold ${canPractice ? "border-2 border-primary text-primary" : "bg-primary text-primary-foreground"}`}><Keyboard className="h-4 w-4" />Escrever no teclado</button>}
-            {answer && !showPractice && <button onClick={() => speak(answer)} className="flex items-center gap-1 rounded-xl border-2 border-primary px-3 py-2 font-bold text-primary"><Volume2 className="h-4 w-4" />Ouvir a pronúncia</button>}
+            {onKeyboard && <Button onClick={onKeyboard}><Keyboard className="h-4 w-4" />Escrever no teclado</Button>}
+            {answer && <Button variant="outline" onClick={() => speak(answer)}><Volume2 className="h-4 w-4" />Ouvir a pronúncia</Button>}
             <Link to="/definicoes" hash="microfone" className="flex items-center gap-1 rounded-xl px-3 py-2 underline"><Stethoscope className="h-4 w-4" />Testar microfone</Link>
           </div>
         </div>
       )}
-      {!on && showPractice && practice && <OfflinePractice {...practice} />}
     </div>
   );
 }

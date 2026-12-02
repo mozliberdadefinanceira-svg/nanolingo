@@ -1,7 +1,7 @@
 import { paceFactor } from "./speech-pace";
 import { type Locale } from "./content";
 import { acquireMicrophone } from "./microphone";
-import { recordedClip, recordedSequence, type RecordedClip } from "./recorded-audio";
+import { recordedClip, recordedSequence, legacySpeechTest, type RecordedClip } from "./audio-catalog";
 import { playRecordedClip } from "./recorded-player";
 
 export function normalize(s: string, opts: { ignoreArticles?: boolean } = {}) {
@@ -274,6 +274,7 @@ export function speak(text: string, opts: { slow?: boolean; lang?: string } = {}
 }
 
 function speakNative(text: string, opts: { slow?: boolean; lang?: string } = {}) {
+  if (!legacySpeechTest()) { newSpeechRun(); return; }
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   const synth = window.speechSynthesis;
   const run = newSpeechRun();
@@ -334,10 +335,13 @@ export function speakSequence(parts: SpokenPart[], callbacks: { onEnd?: () => vo
       if (stopped) return;
       const group = groups[i];
       if (!group) { callbacks.onEnd?.(); return; }
-      const first = group[0]!;
+      const first = group[0];
+      if (!first) { callbacks.onError?.(); return; }
       const handlers = { onEnd: () => runGroup(i + 1), onError: () => { if (!stopped) callbacks.onError?.(); } };
       stop = first.pace
-        ? speakSequenceNative([{ text: first.pace === "syllables" ? syllabify(first.text) : first.text, lang: first.lang, slow: true }], handlers, first.pace === "syllables" ? 0.6 : 0.5)
+        ? legacySpeechTest()
+          ? speakSequenceNative([{ text: first.pace === "syllables" ? syllabify(first.text) : first.text, lang: first.lang, slow: true }], handlers, first.pace === "syllables" ? 0.6 : 0.5)
+          : speakRecordedPace(first, handlers)
         : speakSequence(group, handlers);
     };
     runGroup(0);
@@ -370,6 +374,12 @@ export function speakSequence(parts: SpokenPart[], callbacks: { onEnd?: () => vo
 
 /** Native fallback: keep Portuguese instructions and English examples in order, without overlapping voices. */
 function speakSequenceNative(parts: SpokenPart[], callbacks: { onEnd?: () => void; onError?: () => void } = {}, slowRate = 0.55): () => void {
+  if (!legacySpeechTest()) {
+    newSpeechRun();
+    let stopped = false;
+    queueMicrotask(() => { if (!stopped) callbacks.onError?.(); });
+    return () => { stopped = true; };
+  }
   if (typeof window === "undefined" || !("speechSynthesis" in window)) { callbacks.onError?.(); return () => {}; }
   // Consecutive phrases in one language form one utterance in the fallback, avoiding language-switch stalls.
   parts = parts.reduce<SpokenPart[]>((merged, part) => {
@@ -431,6 +441,31 @@ export type PlaybackMode = "normal" | "paused" | "ultraSlow";
 /** Ultra-slow ("câmera lenta") settings: very slow rate and a clear silence between words. */
 export const ULTRA_SLOW_RATE = 0.4;
 export const ULTRA_SLOW_PAUSE_MS = 700;
+
+/** Preserve the actual English sounds: slow the recording with pitch preserved, never synthesise spelling fragments. */
+function speakRecordedPace(part: SpokenPart, callbacks: { onEnd?: () => void; onError?: () => void }): () => void {
+  const words = part.text.trim().split(/\s+/).filter(Boolean);
+  const segmented = part.pace === "syllables" && words.length > 1;
+  const clips = segmented ? recordedSequence(words.map((text) => ({ text, lang: part.lang }))) : recordedSequence([part]);
+  if (!clips?.length) { queueMicrotask(() => callbacks.onError?.()); return () => {}; }
+  const run = newSpeechRun();
+  let stopped = false; let stop = () => {};
+  let pause: ReturnType<typeof setTimeout> | undefined;
+  const play = (index: number) => {
+    if (stopped || run !== speechRun) return;
+    const clip = clips[index];
+    if (!clip) { stopRecorded = undefined; setSpeechActive(false); callbacks.onEnd?.(); return; }
+    stop = playRecordedClip(clip, {
+      rate: part.pace === "syllables" ? 0.6 : 0.78,
+      onStart: () => { if (!stopped && run === speechRun) setSpeechActive(true); },
+      onEnd: () => { if (segmented && index + 1 < clips.length) pause = setTimeout(() => play(index + 1), 350); else play(index + 1); },
+      onError: () => { if (!stopped && run === speechRun) { setSpeechActive(false); callbacks.onError?.(); } },
+    });
+    stopRecorded = () => { stopped = true; clearTimeout(pause); stop(); };
+  };
+  play(0);
+  return () => { stopped = true; clearTimeout(pause); stop(); if (run === speechRun) cancelSpeech(); };
+}
 
 /** Speak immediately from the click handler and report the active word for visual karaoke. */
 export function speakGuided(text: string, opts: {
@@ -497,6 +532,7 @@ function speakGuidedNative(text: string, opts: {
   onWord: (index: number | null) => void;
   onEnd: () => void;
 }): () => void {
+  if (!legacySpeechTest()) { newSpeechRun(); opts.onWord(null); opts.onEnd(); return () => {}; }
   if (typeof window === "undefined" || !("speechSynthesis" in window)) {
     opts.onEnd();
     return () => {};
@@ -715,10 +751,10 @@ export const LISTEN_MESSAGES: Record<ListenError, string> = {
   "no-speech": "Não ouvi nada desta vez. Toca no microfone e fala depois do sinal “A ouvir…”, um pouco mais perto do telemóvel.",
   "not-allowed": "O microfone está bloqueado. Toca no cadeado 🔒 junto ao endereço, ativa o Microfone e tenta de novo.",
   "audio-capture": "Não encontrei o microfone. Fecha outras apps que o estejam a usar (chamadas, gravador) e tenta de novo.",
-  network: "A ligação ao serviço de voz falhou (rede fraca). Toca para tentar outra vez, ou grava a tua voz offline para comparar e continuar.",
-  offline: "Estás sem internet. Ativei a prática offline: grava a tua voz, compara com a nativa e continua.",
-  language: "Este aparelho não reconhece este idioma por voz. Pratica com a gravação offline ou responde pelo teclado.",
-  unsupported: "Este navegador não tem reconhecimento de voz (comum dentro do WhatsApp ou Facebook). Abre no Chrome ou Safari — ou pratica já com a gravação offline.",
+  network: "A ligação ao serviço de voz falhou. Toca para tentar outra vez ou responde pelo teclado.",
+  offline: "Este aparelho não reconhece voz sem internet. Podes continuar a aula pelo teclado.",
+  language: "Este aparelho não reconhece este idioma por voz. Responde pelo teclado.",
+  unsupported: "Este navegador não reconhece voz. Abre no Chrome ou Safari, ou continua pelo teclado.",
   other: "Algo correu mal com o microfone. Toca para tentar outra vez ou usa o teclado.",
 };
 
@@ -760,12 +796,13 @@ export const speechPrimed = () => primedByGesture;
  * pointerdown is not one: prime on click/touchend/keydown, so lessons opened by a tap can talk at once.
  */
 export function primeSpeechOnFirstTap() {
-  if (primed || typeof window === "undefined" || !window.speechSynthesis) return;
+  if (primed || typeof window === "undefined") return;
   primed = true;
   const events = ["click", "touchend", "keydown"] as const;
   const unlock = (event: Event) => {
     events.forEach((type) => window.removeEventListener(type, unlock, true));
     primedByGesture = true;
+    if (!legacySpeechTest()) return;
     try {
       const synth = window.speechSynthesis;
       synth.resume();

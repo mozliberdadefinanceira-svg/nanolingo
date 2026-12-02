@@ -10,7 +10,7 @@ import { recognitionSupported, speak, speakSequence, speechLang, speechRevision,
 import { useVoiceCapture } from "@/hooks/use-voice-capture";
 import { VoiceLive } from "@/components/VoiceLive";
 import { VoiceMirror } from "@/components/VoiceMirror";
-import { OfflinePractice, type PracticeTarget } from "@/components/OfflinePractice";
+import { type PracticeTarget } from "@/components/OfflinePractice";
 import { Celebrate } from "@/components/Celebrate";
 import { almost } from "@/lib/warmth";
 import { pronunciationGuide } from "@/lib/pronunciation";
@@ -55,7 +55,7 @@ function Dialog() {
   const bottom = useRef<HTMLDivElement>(null);
   const turn = s.turns[i];
   const [started, setStarted] = useState(false);
-  const [auto, setAuto] = useState(true);
+  const [auto, setAuto] = useState(false);
   const [round, setRound] = useState(0);
   const silences = useRef(0);
   const misses = useRef(0);
@@ -90,7 +90,7 @@ function Dialog() {
     if (guidanceVoiceOn(p) || handsFree) return partnerSpeech();
     speak(turn.partner);
     return undefined;
-  }, [i, started]);
+  }, [i, started, auto, mic, typing]);
   // Automatic turn: the mic opens shortly after speech ends and results are judged without a tap.
   useEffect(() => {
     if (!round || !handsFree || !turn || xp !== null) return undefined;
@@ -197,6 +197,7 @@ function Dialog() {
               <p className="flex-1 font-display text-lg font-bold">{l.en}</p>
               {l.who === "them" && <button aria-label="Ouvir" onClick={() => speak(l.en)}><Volume2 className="h-5 w-5 text-primary" /></button>}
             </div>
+            <p className="break-words text-sm font-semibold" aria-label="Como se lê">🗣️ {pronunciationGuide(l.en)}</p>
             {l.pt && <p className={`text-sm ${l.who === "them" ? "text-muted-foreground" : "opacity-80"}`}>{l.pt}</p>}
           </div>
         ))}
@@ -232,9 +233,7 @@ function Dialog() {
       </div>
       <div className="sticky bottom-0 bg-background pb-4 pt-2">
         <p className="mb-2 text-center text-sm font-bold text-primary">🇺🇸 Responde em inglês</p>
-        {!typing && !mic && practice ? (
-          <OfflinePractice key={i} {...practice} />
-        ) : typing || !mic ? (
+        {typing || !mic ? (
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) check([text]); }}>
             <input aria-label="Resposta" value={text} onChange={(e) => setText(e.target.value)} className="flex-1 rounded-2xl border border-border bg-card px-4 py-3" placeholder="Escreve em inglês…" />
             <button className="rounded-2xl bg-primary px-5 font-bold text-primary-foreground">OK</button>
@@ -247,7 +246,7 @@ function Dialog() {
         )}
         <div className="mt-3 flex justify-center gap-4 text-sm font-semibold text-muted-foreground">
           {!help && <button onClick={() => setHelp(true)} className="flex items-center gap-1"><Lightbulb className="h-4 w-4" /> Sugestões</button>}
-          {mic && <button onClick={() => { setAuto(!auto); if (!auto) relisten(); else voice.abort(); }} className="flex items-center gap-1" aria-pressed={auto}><Mic className="h-4 w-4" /> {auto ? "Mãos-livres ligado" : "Ativar mãos-livres"}</button>}
+          {mic && <Button variant="ghost" size="sm" onClick={() => { voice.abort(); setAuto(!auto); }} aria-pressed={auto}><Mic className="h-4 w-4" /> {auto ? "Microfone automático ligado" : "Ativar microfone automático"}</Button>}
           {<button onClick={() => setTyping(!typing)} className="flex items-center gap-1"><Keyboard className="h-4 w-4" /> {typing ? (mic ? "Usar voz" : "Praticar voz") : "Teclado"}</button>}
         </div>
       </div>

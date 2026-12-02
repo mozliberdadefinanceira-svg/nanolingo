@@ -10,7 +10,7 @@ import { VoiceLive } from "@/components/VoiceLive";
 import { VoiceMirror } from "@/components/VoiceMirror";
 import { VoiceCapsule } from "@/components/VoiceCapsule";
 import { mentorEmotion, reactionLine } from "@/lib/mentor-reactions";
-import { OfflinePractice, type PracticeTarget } from "@/components/OfflinePractice";
+import { type PracticeTarget } from "@/components/OfflinePractice";
 import { almost, comboMilestone } from "@/lib/warmth";
 import { streakFeedback } from "@/lib/celebration";
 import { useProgress, update, addSpoken, recordAnswer, statusOf, isFocused, toggleFocus } from "@/lib/progress";
@@ -120,7 +120,7 @@ function VoiceMicButton({ lang, onResult, disabled, answer, practice, autoStart 
   useEffect(() => { onListening?.(on && voice.ready); }, [on, voice.ready, onListening]);
   useEffect(() => { const unsubscribe = subscribeSpeech(() => { if (isSpeechActive()) voice.abort(); }); return () => { unsubscribe(); onListening?.(false); }; }, []);
   useEffect(() => {
-    if (!autoStart || startedRequest.current === autoStart || !ready || kb || disabled || offline || !supported) return;
+    if (!autoStart || startedRequest.current === autoStart || !ready || kb || disabled || !supported) return;
     startedRequest.current = autoStart;
     let active = true;
     const delay = setTimeout(async () => {
@@ -133,15 +133,6 @@ function VoiceMicButton({ lang, onResult, disabled, answer, practice, autoStart 
   }, [autoStart, ready, kb, disabled, offline, supported, lang]);
   if (!ready)
     return <div className="flex flex-col items-center gap-3"><LanguageCue lang={lang} compact={compact} /><p className="rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-muted-foreground">A preparar o microfone…</p></div>;
-  if (practice && !kb && !disabled && (!supported || offline))
-    return (
-      <div className="flex w-full max-w-sm flex-col items-center gap-3">
-        <LanguageCue lang={lang} compact={compact} />
-        <p className="text-center text-sm font-semibold text-muted-foreground">{offline ? "📴 Sem internet — a prática de voz continua offline." : "Este navegador não reconhece voz — pratica com a gravação."}</p>
-        <OfflinePractice {...practice} />
-        <button onClick={() => { keyboardPreferred = true; setKb(true); }} className="flex items-center gap-1 text-xs text-muted-foreground underline"><Keyboard className="h-3 w-3" />Usar teclado</button>
-      </div>
-    );
   if (!supported || kb)
     return (
       <div className="flex w-full flex-col items-center gap-3">
@@ -206,13 +197,13 @@ const introNeeded = (queue: Step[], i: number) => {
   return !!prev && (prev.type === "sayEn" || prev.type === "sayPt") && !queue.slice(0, i).some(isExercise);
 };
 /** Hands-free exercise turn: show and narrate the word once, then the mic opens (no repeated question). */
-function exercisePrompt(s: Step, loc: Locale, intro: boolean): SpokenPart[] {
+function exercisePrompt(s: Step, loc: Locale, intro: boolean, automatic = true): SpokenPart[] {
   const lang = speechLang("pt", loc);
   const word = s.type === "inverted" ? { text: ptOf(s.word, loc), lang } : { text: s.word.en, lang: "en-US" };
   if (!intro) return [word];
   return [
     { text: "Parabéns! Aprendeste as palavras desta aula. Agora vamos aos exercícios.", lang },
-    { text: "Eu mostro e digo uma palavra, e o microfone abre logo a seguir.", lang },
+    { text: automatic ? "Eu mostro e digo uma palavra, e o microfone abre logo a seguir." : "Eu mostro e digo uma palavra. Quando estiveres pronto, toca no microfone e fala.", lang },
     { text: FLAG_RULE, lang },
     word,
   ];
@@ -284,7 +275,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
   const struggled = useRef(new Set<string>());
   const tried = useRef(new Set<number>());
   const noMic = p.noMic === true;
-  const [automatic, setAutomatic] = useState(handsFree && !noMic);
+  const [automatic, setAutomatic] = useState(false);
   useEffect(() => { if (noMic) { setAutomatic(false); setListening(false); } }, [noMic]);
   const [autoRequest, setAutoRequest] = useState(0);
   const [autoStep, setAutoStep] = useState<number | null>(null);
@@ -298,7 +289,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
     setStarted(unlockIfActivated());
     return subscribeUnlock(() => setStarted(true));
   }, []);
-  const gated = handsFree && automatic && !started;
+  const gated = handsFree && !noMic && !started;
   const s = queue[i];
   const nextRef = useRef<() => void>(() => {});
   const autoEnd = () => { setAudioProblem(false); if (automatic && s) { setAutoStep(s.key); setAutoRequest((value) => value + 1); } };
@@ -324,9 +315,9 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
     if (!s) return;
     setAudioProblem(false);
     setAutoStep(null);
-    const parts = noMic ? tapInstruction(s, loc, guidanceVoiceOn(p)) : automatic && isExercise(s) ? exercisePrompt(s, loc, introNeeded(queue, i)) : guidanceVoiceOn(p) ? lessonInstruction(s.type, s.word, loc, automatic) : [{ text: s.type === "sayPt" ? ptOf(s.word, loc) : s.type === "inverted" ? ptOf(s.word, loc) : s.word.en, lang: speechLang(s.type === "sayPt" || s.type === "inverted" ? "pt" : "en", loc) }];
+    const parts = noMic ? tapInstruction(s, loc, guidanceVoiceOn(p)) : handsFree && isExercise(s) ? exercisePrompt(s, loc, introNeeded(queue, i), automatic) : guidanceVoiceOn(p) ? lessonInstruction(s.type, s.word, loc, handsFree) : [{ text: s.type === "sayPt" ? ptOf(s.word, loc) : s.type === "inverted" ? ptOf(s.word, loc) : s.word.en, lang: speechLang(s.type === "sayPt" || s.type === "inverted" ? "pt" : "en", loc) }];
     // The lesson's very first word opens with the attention request, as its own utterance so recorded word audio still plays.
-    if (i === 0 && !openingSaid.current && automatic && !noMic && guidanceVoiceOn(p) && s.type === "sayEn") {
+    if (i === 0 && !openingSaid.current && handsFree && !noMic && guidanceVoiceOn(p) && s.type === "sayEn") {
       openingSaid.current = true;
       let stop: (() => void) | undefined;
       const go = () => { stop = speakSequence(parts, { onEnd: autoEnd, onError: audioFailed }); };
@@ -392,8 +383,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
     if (!guidanceVoiceOn(p)) return;
     const affection = reactionLine(mentorEmotion(fb?.ok ?? (miss !== null ? false : null), !tried.current.has(s.key), combo), s.key);
     if (fb?.ok) return;
-    const text = `${affection} ${fb ? "Vê a correção e tenta de novo." : "Toca no microfone quando estiveres pronto."}`;
-    const stop = speakSequence([{ text, lang: speechLang("pt", loc) }]);
+    const stop = speakSequence([{ text: affection, lang: speechLang("pt", loc) }, { text: fb ? "Vê a correção e tenta de novo." : "Toca no microfone quando estiveres pronto.", lang: speechLang("pt", loc) }]);
     return stop;
   }, [fb, miss, s?.key, loc, p.guidanceVoice, automatic, capsuleOpen]);
 
@@ -547,6 +537,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
 
       {!fb && s.type !== "sayEn" && <AudioInstruction compact={compact} auto={false} text={lessonInstruction(s.type, s.word, loc, automatic).map((part) => part.text).join(" ")} onPlay={() => handsFree ? instruction() : speakSequence(lessonInstruction(s.type, s.word, loc))} />}
       <p className={compact ? "shrink-0 text-center text-[11px] font-bold uppercase tracking-wide text-muted-foreground" : "text-center text-sm font-bold uppercase tracking-wider text-muted-foreground"}>{prompt}</p>
+      {s.type !== "sayEn" && <p aria-label="Como se lê" className="shrink-0 break-words text-center text-sm font-bold text-primary">🗣️ {pronunciationGuide(s.word.en)}</p>}
       <div className={compact ? "flex min-h-0 flex-1 flex-col items-center justify-center gap-2 text-center" : "flex min-h-0 flex-1 flex-col items-center justify-center gap-4 text-center"}>
         {s.type === "sayEn" && (
           <>
@@ -622,7 +613,7 @@ export function Session({ initial, allowHelp = true, requeue = true, timer, supp
 
       <div className={compact ? "flex shrink-0 flex-col items-center gap-1 pb-0" : `${handsFree ? "mt-4" : "mt-2"} flex flex-col items-center gap-4 pb-4`}>
         {handsFree && <div className={compact ? "flex w-full flex-wrap items-center justify-between gap-1 border-t border-border pt-1.5" : "flex w-full flex-wrap items-center justify-between gap-2 border-t border-border pt-3"}>
-          <Button variant="ghost" size="sm" aria-pressed={automatic} className={compact ? "h-7 px-2 text-[11px]" : undefined} onClick={() => { setAutomatic(!automatic); setListening(false); }}><Mic className="h-4 w-4" />{automatic ? "Mãos-livres ligado" : "Ativar mãos-livres"}</Button>
+          <Button variant="ghost" size="sm" aria-pressed={automatic} className={compact ? "h-7 px-2 text-[11px]" : undefined} onClick={() => { setAutomatic(!automatic); setAutoStep(null); setListening(false); }}><Mic className="h-4 w-4" />{automatic ? "Microfone automático ligado" : "Ativar microfone automático"}</Button>
           {audioProblem && <Button variant="secondary" size="sm" onClick={() => { unlockHandsFree(false); instruction(); }}><Volume2 className="h-4 w-4" />Ativar áudio e tentar</Button>}
           {audioProblem && <p role="alert" className={compact ? "w-full text-[11px] leading-tight text-muted-foreground" : "w-full text-sm text-muted-foreground"}>O áudio ou o microfone não arrancou. Toca para tentar de novo ou permite o microfone no navegador.</p>}
         </div>}

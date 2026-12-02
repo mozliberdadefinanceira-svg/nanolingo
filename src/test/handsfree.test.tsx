@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render as renderView, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Session, step } from "@/components/Session";
 import { DEFAULT, update } from "@/lib/progress";
@@ -31,6 +31,11 @@ class Recognition {
   }
 }
 const word = { id: "handsfree-key", en: "key", pt: "chave" };
+function render(ui: Parameters<typeof renderView>[0]) {
+  const view = renderView(ui);
+  fireEvent.click(screen.getByRole("button", { name: "Ativar microfone automático" }));
+  return view;
+}
 let clock = Date.now();
 const MIC_GAP = 450;
 async function time(ms: number) { await act(async () => { await vi.advanceTimersByTimeAsync(ms); }); }
@@ -58,6 +63,15 @@ beforeEach(() => {
 afterEach(() => { cleanup(); cancelSpeech(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe("hands-free lesson turns", () => {
+  it("keeps the microphone closed by default after the tutor speaks, then captures on a tap", async () => {
+    renderView(<Session handsFree initial={[step("sayEn", word)]} onFinish={() => {}} />);
+    await time(250); await finishAudio(); await finishAudio(); await finishAudio(); await finishAudio(); await time(MIC_GAP);
+    expect(microphones).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Falar" }));
+    await time(100);
+    expect(microphones).toHaveLength(1);
+    expect(microphones[0]?.lang).toBe("en-US");
+  });
   it("opens the English microphone only after all native synthesis onend events", async () => {
     render(<Session handsFree initial={[step("sayEn", word)]} onFinish={() => {}} />);
     await time(250);
@@ -129,7 +143,7 @@ describe("hands-free lesson turns", () => {
   it("pausing hands-free cancels a pending automatic microphone opening", async () => {
     render(<Session handsFree initial={[step("sayEn", word)]} onFinish={() => {}} />);
     await time(250);
-    fireEvent.click(screen.getByRole("button", { name: "Mãos-livres ligado" }));
+    fireEvent.click(screen.getByRole("button", { name: "Microfone automático ligado" }));
     await time(1000);
     expect(microphones).toHaveLength(0);
   });

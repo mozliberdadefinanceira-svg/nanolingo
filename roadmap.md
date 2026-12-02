@@ -170,3 +170,10 @@
 - [ ] Atribuir administrador depois que mozliberdadefinanceira@gmail.com criar conta aqui.
 - [ ] Reintroduzir dados de pagamento (M-Pesa, e-Mola, banco, Pix) em Administração › Pagamentos.
 - [ ] Importar alunos/progresso antigos se forem exportados.
+
+## Áudio gravado e aulas sem dados móveis
+- [ ] Remover voz sintética e completar instruções gravadas; velocidades lentas usam gravações.
+- [ ] Remover gravação/auto-confirmação offline obrigatória, preservando reconhecimento local quando disponível.
+- [ ] Descarregar e conservar todas as coleções após cadastro/login, com retoma online.
+- [ ] Manter guia de pronúncia em todas as etapas e cobrir vocabulário das dez classes.
+- [ ] Microfone manual por padrão, alternância automática e testes autenticados.

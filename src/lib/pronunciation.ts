@@ -1,4 +1,6 @@
+import dictionary from "./pronunciation-dictionary.json";
 export type PronunciationToken = { text: string; guide: string };
+const PHONETIC_GUIDES: Record<string, string> = dictionary;
 
 /**
  * Friendly Portuguese approximations, not IPA. Rule: English aspirated H is always
@@ -68,7 +70,7 @@ function approximate(word: string) {
 export function pronunciationTokens(text: string): PronunciationToken[] {
   return text.trim().split(/\s+/).filter(Boolean).map((text) => {
     const key = normalizeWord(text);
-    return { text, guide: GUIDES[key] ?? approximate(key) };
+    return { text, guide: GUIDES[key] ?? PHONETIC_GUIDES[key] ?? (key === "wi" ? "uái" : approximate(key)) };
   });
 }
 

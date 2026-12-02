@@ -1,4 +1,5 @@
 import { paceFactor } from "./speech-pace";
+import { savedAudioUrl } from "./audio-downloads";
 import type { RecordedClip } from "./recorded-audio";
 
 export type RecordedPlayback = {
@@ -11,7 +12,9 @@ export type RecordedPlayback = {
 /** Play one exact range of an MP3 sprite. The range contains the whole bilingual turn, so no language switch can stall it. */
 export function playRecordedClip(clip: RecordedClip, callbacks: RecordedPlayback = {}): () => void {
   if (typeof Audio === "undefined") { callbacks.onError?.(); return () => {}; }
-  const audio = new Audio(clip.url);
+  const fromCache = typeof caches !== "undefined";
+  const audio = new Audio(fromCache ? "" : clip.url);
+  let localUrl: string | undefined;
   audio.preload = "auto";
   audio.playbackRate = (callbacks.rate ?? 1) * paceFactor();
   let stopped = false;
@@ -22,6 +25,7 @@ export function playRecordedClip(clip: RecordedClip, callbacks: RecordedPlayback
   const clear = () => {
     clearInterval(timer); clearTimeout(watchdog);
     removeGestureListeners(); removeGestureListeners = () => {};
+    if (localUrl) { URL.revokeObjectURL(localUrl); localUrl = undefined; }
   };
   const finish = () => {
     if (stopped) return;
@@ -76,6 +80,11 @@ export function playRecordedClip(clip: RecordedClip, callbacks: RecordedPlayback
   };
   audio.onended = finish;
   audio.onerror = fail;
+  if (fromCache) void savedAudioUrl(clip.url).then((url) => {
+    if (stopped) { if (url) URL.revokeObjectURL(url); return; }
+    localUrl = url;
+    audio.src = url ?? clip.url;
+  });
   // A missing or blocked file must fall back rather than leaving a silent lesson.
   startWatchdog();
   return () => {

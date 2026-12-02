@@ -21,8 +21,16 @@ export async function registerOffline() {
     await Promise.all(regs.filter((r) => r.active?.scriptURL.endsWith("/sw.js")).map((r) => r.unregister()));
     return;
   }
-  await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+  const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
   await navigator.serviceWorker.ready;
+  // TanStack has no index.html fallback: seed this first navigation before the worker controls it.
+  const pages = await caches.open(`workbox-runtime-${registration.scope}`);
+  try {
+    if (!(await pages.match(location.pathname))) {
+      const response = await fetch(location.pathname, { credentials: "same-origin" });
+      if (response.ok) await pages.put(location.pathname, response);
+    }
+  } catch { /* Already offline: retain any earlier saved pages. */ }
   // Warm the main pages so every area opens without data.
   ROUTES.forEach((r) => fetch(r, { credentials: "same-origin" }).catch(() => {}));
   Object.values(MASCOT_ASSETS).forEach((url) => fetch(url).catch(() => {}));

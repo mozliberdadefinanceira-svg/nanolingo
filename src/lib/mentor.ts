@@ -1,3 +1,4 @@
+import { assetUrl } from "@/lib/asset-url";
 import full from "@/assets/nanolingo-full.png.asset.json";
 import half from "@/assets/nanolingo-half.png.asset.json";
 import avatar from "@/assets/nanolingo-avatar.png.asset.json";
@@ -6,7 +7,7 @@ import { getPersonalItems } from "./personal";
 import type { Progress } from "./progress";
 import { rewardWords } from "./rewards";
 
-export const MASCOT_ASSETS = { full: full.url, half: half.url, avatar: avatar.url };
+export const MASCOT_ASSETS = { full: assetUrl(full.url), half: assetUrl(half.url), avatar: assetUrl(avatar.url) };
 export const MENTOR_GREETING = "Hi! I'm NanoLingo. Let's learn together. You've got this!";
 
 /** The notebook contains practiced and pinned vocabulary, plus personal objects. */

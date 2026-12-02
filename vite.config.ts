@@ -30,12 +30,12 @@ export default defineConfig({
           skipWaiting: true,
           runtimeCaching: [
             {
-              urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/__l5e/assets-v1/") && url.pathname.endsWith(".mp3"),
+              urlPattern: ({ url }) => url.pathname.startsWith("/__l5e/assets-v1/") && url.pathname.endsWith(".mp3"),
               handler: "CacheFirst",
               options: { cacheName: "lesson-audio", cacheableResponse: { statuses: [200] }, rangeRequests: true },
             },
             {
-              urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/__l5e/assets-v1/"),
+              urlPattern: ({ url }) => url.pathname.startsWith("/__l5e/assets-v1/"),
               handler: "CacheFirst",
               options: { cacheName: "mascot-media", cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 30 } },
             },

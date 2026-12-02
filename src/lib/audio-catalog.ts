@@ -1,3 +1,4 @@
+import { assetUrl } from "@/lib/asset-url";
 import { RECORDED_AUDIO, type RecordedClip } from "./recorded-audio";
 import { audioKey, type AudioKeyPart } from "./audio-key";
 import prompts from "./lesson-prompts.json";
@@ -6,7 +7,7 @@ import promptAsset from "@/assets/audio/lesson-prompts.mp3.asset.json";
 export type { RecordedClip } from "./recorded-audio";
 const extras: Record<string, RecordedClip> = {};
 for (const prompt of prompts) for (const lang of ["pt-PT", "pt-BR"]) {
-  extras[audioKey([{ text: prompt.text, lang }])] = { url: promptAsset.url, start: prompt.start, end: prompt.end };
+  extras[audioKey([{ text: prompt.text, lang }])] = { url: assetUrl(promptAsset.url), start: prompt.start, end: prompt.end };
 }
 
 /** Legacy engine tests remain isolated from the recorded-only application. */
@@ -42,7 +43,7 @@ export function recordedSequence(parts: AudioKeyPart[], includeDuringTests = fal
 }
 
 export const lessonAudioUrls = () => [...new Set([
-  promptAsset.url,
+  assetUrl(promptAsset.url),
   ...Object.values(RECORDED_AUDIO).filter((clip) => /shared|class1|level-1-/.test(clip.url)).map((clip) => clip.url),
   ...Object.values(RECORDED_AUDIO).map((clip) => clip.url),
 ])];

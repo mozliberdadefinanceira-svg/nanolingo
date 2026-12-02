@@ -1,3 +1,4 @@
+import { assetUrl } from "@/lib/asset-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { signedInUserId } from "@/lib/cloud-sync";
 import { formatSpoken } from "@/lib/warmth";
@@ -52,7 +53,7 @@ function Entry() {
   const { ref } = Route.useSearch();
   const [signedIn, setSignedIn] = useState(learnerId);
   useEffect(() => { let active = true; void signedInUserId().then(id => { if (active) setSignedIn(id); }); return () => { active = false; }; }, []);
-  return signedIn ? <Home /> : <SalesPage refCode={ref} videoSrc={salesVideo.url} posterSrc={salesPoster.url} />;
+  return signedIn ? <Home /> : <SalesPage refCode={ref} videoSrc={assetUrl(salesVideo.url)} posterSrc={assetUrl(salesPoster.url)} />;
 }
 
 function Home() {

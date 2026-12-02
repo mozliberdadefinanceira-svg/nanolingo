@@ -67,3 +67,4 @@ use the editor.
 - Observe PWA installation once through the shared install store; onboarding and lesson-start prompts use it so standalone learners never face an install barrier.
 - Keep offline navigation NetworkFirst with a precached public root fallback and explicitly seed pages in the registration wrapper; ordinary fetch warm-ups are not navigation requests.
 - Restore the known device owner before offline session refresh; persist only account-scoped lesson availability, never admin status, while cloud operations retain server authorization.
+- Resolve every `.asset.json` URL through `assetUrl` (absolute published Lovable origin), because `/__l5e/` paths 404 on custom domains behind Cloudflare.

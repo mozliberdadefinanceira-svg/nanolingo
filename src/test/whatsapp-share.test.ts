@@ -9,7 +9,7 @@ describe("WhatsApp progress sharing", () => {
   });
   it("uses a public invitation with the learner's referral code, never the preview origin", () => {
     const message = progressShareMessage({ streakDays: 1, xp: 10, code: "AB12CD34" });
-    expect(message).toContain("https://speak-grow-learn-together.lovable.app/?ref=AB12CD34");
+    expect(message).toContain("https://nanolingo.ducma.online/?ref=AB12CD34");
     expect(message).toContain("1 dia de ofensiva");
   });
   it("preserves the achievement, reference link and accents through WhatsApp URL encoding", () => {

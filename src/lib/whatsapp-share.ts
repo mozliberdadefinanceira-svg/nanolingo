@@ -1,6 +1,6 @@
 import { inviteLink } from "./referral";
 
-export const PUBLIC_APP_ORIGIN = "https://speak-grow-learn-together.lovable.app";
+export const PUBLIC_APP_ORIGIN = "https://nanolingo.ducma.online";
 
 export function progressShareMessage({ streakDays, xp, code, achievement }: {
   streakDays: number; xp: number; code: string; achievement?: string;

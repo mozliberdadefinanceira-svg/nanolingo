@@ -68,3 +68,4 @@ use the editor.
 - Keep offline navigation NetworkFirst with a precached public root fallback and explicitly seed pages in the registration wrapper; ordinary fetch warm-ups are not navigation requests.
 - Restore the known device owner before offline session refresh; persist only account-scoped lesson availability, never admin status, while cloud operations retain server authorization.
 - Resolve every `.asset.json` URL through `assetUrl` (absolute published Lovable origin), because `/__l5e/` paths 404 on custom domains behind Cloudflare.
+- Server start fills SUPABASE_URL/PUBLISHABLE_KEY from build-time VITE_* values (`src/lib/runtime-env.ts`), so self-hosted Cloudflare deploys need no manual variables.

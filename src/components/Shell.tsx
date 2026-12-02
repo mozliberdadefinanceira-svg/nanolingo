@@ -10,7 +10,8 @@ import { InstallBanner } from "@/components/InstallApp";
 
 export function Shell({ children, nav = true, fullScreen = false, guide = true }: { children: ReactNode; nav?: boolean; fullScreen?: boolean; guide?: boolean }) {
   const [missingVoice, setMissingVoice] = useState(false);
-  const pace = useProgress().speechPace;
+  const progress = useProgress();
+  const pace = progress.speechPace;
   useEffect(() => { setSpeechPace(pace); }, [pace]);
   useEffect(() => {
     const onVoice = (event: Event) => {
@@ -22,7 +23,7 @@ export function Shell({ children, nav = true, fullScreen = false, guide = true }
   const item = "flex flex-col items-center gap-0.5 text-xs font-semibold text-muted-foreground [&.active]:text-primary";
   return (
     <div className={fullScreen ? "mx-auto flex h-dvh max-h-dvh max-w-md flex-col overflow-hidden bg-background" : "mx-auto flex min-h-screen max-w-md flex-col bg-background"}>
-      {!fullScreen && <InstallBanner />}
+      {!fullScreen && progress.profile && <InstallBanner />}
       <main className={fullScreen ? "flex min-h-0 flex-1 flex-col px-4 pb-3 pt-3" : "flex flex-1 flex-col px-5 pb-24 pt-3"}>
         {missingVoice && <p role="alert" className="mb-4 border-l-4 border-primary bg-secondary p-3 text-sm text-secondary-foreground">Não encontrei uma voz portuguesa neste aparelho. Nas definições de voz do aparelho, ativa português (Portugal ou Brasil) e depois toca em Ouvir novamente. Podes continuar com as mensagens na tela.</p>}
         {nav && <AdminLink />}

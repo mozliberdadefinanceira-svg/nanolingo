@@ -69,3 +69,4 @@ use the editor.
 - Restore the known device owner before offline session refresh; persist only account-scoped lesson availability, never admin status, while cloud operations retain server authorization.
 - Resolve every `.asset.json` URL through `assetUrl` (absolute published Lovable origin), because `/__l5e/` paths 404 on custom domains behind Cloudflare.
 - Server start fills SUPABASE_URL/PUBLISHABLE_KEY from build-time VITE_* values (`src/lib/runtime-env.ts`), so self-hosted Cloudflare deploys need no manual variables.
+- The install bar appears only after sign-up questions are answered (Shell checks progress.profile), never on the sales page, to keep first contact professional.

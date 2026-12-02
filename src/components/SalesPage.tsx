@@ -7,7 +7,6 @@ import { Mascot } from '@/components/Mentor';
 import { salesPricesQuery } from '@/lib/sales.functions';
 import { dailyPrice, salesAuthSearch, yearCountdown } from '@/lib/sales';
 import { cleanCode, REFERRAL_KEY } from '@/lib/referral';
-import { InstallBanner } from '@/components/InstallApp';
 
 function Wave({ tone }: { tone: 'welcome' | 'learn' | 'pricing' }) {
   return <svg className={`sales-wave sales-wave-${tone}`} viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true"><path className="sales-wave-back" d="M0 35 C180 -45 340 125 580 48 S970 -30 1160 35 S1350 100 1440 25 V110 H0Z"/><path className="sales-wave-front" d="M0 76 C200 -5 355 145 620 82 S950 18 1140 73 S1335 120 1440 64 V110 H0Z"/></svg>;
@@ -23,7 +22,7 @@ export function SalesPage({ refCode, videoSrc, posterSrc }: { refCode?: string |
   const login = salesAuthSearch(refCode, 'login');
   const cta = (label = 'Criar conta grátis', variant: 'primary' | 'soft' = 'primary') => <Button asChild className={`sales-cta ${variant === 'soft' ? 'sales-cta-soft' : ''}`}><Link to="/auth" search={signup}>{label}<ArrowRight aria-hidden="true" /></Link></Button>;
   const clock = (compact = false) => !expired && <div className={compact ? 'sales-clock compact' : 'sales-clock'} aria-label="Tempo até 2027">{countdown ? <>{[[countdown.days,'dias'],[countdown.hours,'horas'],[countdown.minutes,'min']].map(([value,label]) => <span key={label}><b>{String(value).padStart(2,'0')}</b><small>{label}</small></span>)}</> : <span>Até 1 de janeiro de 2027</span>}</div>;
-  return <><InstallBanner /><main className="sales-page">
+  return <><main className="sales-page">
     <section className="sales-hero">
       <video className="sales-film" autoPlay muted loop playsInline preload="metadata" poster={posterSrc} src={videoSrc} aria-hidden="true" />
       <div className="sales-film-shade" />

@@ -2,6 +2,8 @@ import { paceFactor } from "./speech-pace";
 import { type Locale } from "./content";
 import { acquireMicrophone } from "./microphone";
 import { recordedClip, recordedSequence, legacySpeechTest, type RecordedClip } from "./audio-catalog";
+/** A missing or broken recording must never leave a word silent: outside tests the device voice is the last resort. */
+const synthAllowed = () => import.meta.env.MODE !== "test" || legacySpeechTest();
 import { playRecordedClip } from "./recorded-player";
 
 export function normalize(s: string, opts: { ignoreArticles?: boolean } = {}) {
@@ -262,7 +264,7 @@ export function speak(text: string, opts: { slow?: boolean; lang?: string } = {}
   if (recorded) {
     const run = newSpeechRun();
     const stop = playRecordedClip(recorded, {
-      rate: opts.slow ? 0.62 : 1,
+      rate: opts.slow ? 0.85 : 1,
       onStart: () => { if (run === speechRun) setSpeechActive(true); },
       onEnd: () => { if (run === speechRun) { stopRecorded = undefined; setSpeechActive(false); } },
       onError: () => { if (run === speechRun) { stopRecorded = undefined; speakNative(text, opts); } },
@@ -274,11 +276,11 @@ export function speak(text: string, opts: { slow?: boolean; lang?: string } = {}
 }
 
 function speakNative(text: string, opts: { slow?: boolean; lang?: string } = {}) {
-  if (!legacySpeechTest()) { newSpeechRun(); return; }
+  if (!synthAllowed()) { newSpeechRun(); return; }
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   const synth = window.speechSynthesis;
   const run = newSpeechRun();
-  afterCancel(synth, run, () => queueSpeech(synth, utterance(text, synth, opts.slow ? 0.55 : 0.95, opts.lang), run));
+  afterCancel(synth, run, () => queueSpeech(synth, utterance(text, synth, opts.slow ? 0.8 : 0.95, opts.lang), run));
 }
 
 export type SpokenPart = { text: string; lang: string; slow?: boolean; pace?: "syllables" | "stretched" };
@@ -339,8 +341,8 @@ export function speakSequence(parts: SpokenPart[], callbacks: { onEnd?: () => vo
       if (!first) { callbacks.onError?.(); return; }
       const handlers = { onEnd: () => runGroup(i + 1), onError: () => { if (!stopped) callbacks.onError?.(); } };
       stop = first.pace
-        ? legacySpeechTest()
-          ? speakSequenceNative([{ text: first.pace === "syllables" ? syllabify(first.text) : first.text, lang: first.lang, slow: true }], handlers, first.pace === "syllables" ? 0.6 : 0.5)
+        ? legacySpeechTest() || (synthAllowed() && !recordedSequence([first]))
+          ? speakSequenceNative([{ text: first.pace === "syllables" ? syllabify(first.text) : first.text, lang: first.lang, slow: true }], handlers, first.pace === "syllables" ? 0.8 : 0.85)
           : speakRecordedPace(first, handlers)
         : speakSequence(group, handlers);
     };
@@ -373,8 +375,8 @@ export function speakSequence(parts: SpokenPart[], callbacks: { onEnd?: () => vo
 }
 
 /** Native fallback: keep Portuguese instructions and English examples in order, without overlapping voices. */
-function speakSequenceNative(parts: SpokenPart[], callbacks: { onEnd?: () => void; onError?: () => void } = {}, slowRate = 0.55): () => void {
-  if (!legacySpeechTest()) {
+function speakSequenceNative(parts: SpokenPart[], callbacks: { onEnd?: () => void; onError?: () => void } = {}, slowRate = 0.8): () => void {
+  if (!synthAllowed()) {
     newSpeechRun();
     let stopped = false;
     queueMicrotask(() => { if (!stopped) callbacks.onError?.(); });
@@ -439,8 +441,8 @@ function speakSequenceNative(parts: SpokenPart[], callbacks: { onEnd?: () => voi
 export type PlaybackMode = "normal" | "paused" | "ultraSlow";
 
 /** Ultra-slow ("câmera lenta") settings: very slow rate and a clear silence between words. */
-export const ULTRA_SLOW_RATE = 0.4;
-export const ULTRA_SLOW_PAUSE_MS = 700;
+export const ULTRA_SLOW_RATE = 0.75;
+export const ULTRA_SLOW_PAUSE_MS = 350;
 
 /** Preserve the actual English sounds: slow the recording with pitch preserved, never synthesise spelling fragments. */
 function speakRecordedPace(part: SpokenPart, callbacks: { onEnd?: () => void; onError?: () => void }): () => void {
@@ -456,9 +458,9 @@ function speakRecordedPace(part: SpokenPart, callbacks: { onEnd?: () => void; on
     const clip = clips[index];
     if (!clip) { stopRecorded = undefined; setSpeechActive(false); callbacks.onEnd?.(); return; }
     stop = playRecordedClip(clip, {
-      rate: part.pace === "syllables" ? 0.6 : 0.78,
+      rate: part.pace === "syllables" ? 0.85 : 0.92,
       onStart: () => { if (!stopped && run === speechRun) setSpeechActive(true); },
-      onEnd: () => { if (segmented && index + 1 < clips.length) pause = setTimeout(() => play(index + 1), 350); else play(index + 1); },
+      onEnd: () => { if (segmented && index + 1 < clips.length) pause = setTimeout(() => play(index + 1), 220); else play(index + 1); },
       onError: () => { if (!stopped && run === speechRun) { setSpeechActive(false); callbacks.onError?.(); } },
     });
     stopRecorded = () => { stopped = true; clearTimeout(pause); stop(); };
@@ -500,7 +502,7 @@ export function speakGuided(text: string, opts: {
       const play = (clip: RecordedClip, index: number) => {
         opts.onWord(index);
         current = playRecordedClip(clip, {
-          rate: opts.mode === "ultraSlow" ? 0.62 : opts.mode === "paused" ? 0.82 : 1,
+          rate: opts.mode === "ultraSlow" ? 0.85 : opts.mode === "paused" ? 0.92 : 1,
           onStart: () => { if (!stopped && run === speechRun) setSpeechActive(true); },
           onEnd: () => {
             if (stopped || run !== speechRun) return;
@@ -532,7 +534,7 @@ function speakGuidedNative(text: string, opts: {
   onWord: (index: number | null) => void;
   onEnd: () => void;
 }): () => void {
-  if (!legacySpeechTest()) { newSpeechRun(); opts.onWord(null); opts.onEnd(); return () => {}; }
+  if (!synthAllowed()) { newSpeechRun(); opts.onWord(null); opts.onEnd(); return () => {}; }
   if (typeof window === "undefined" || !("speechSynthesis" in window)) {
     opts.onEnd();
     return () => {};

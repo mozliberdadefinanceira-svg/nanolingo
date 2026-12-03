@@ -231,11 +231,11 @@ describe("guided audio playback", () => {
     expect(highlighted).toEqual([0, 1, 2, 3]);
   });
 
-  it("ultra-slow mode speaks each word very slowly with a ~700ms silence", () => {
+  it("slow mode keeps words clear and quick with a ~350ms silence", () => {
     speakGuided("Nice to", { mode: "ultraSlow", onWord: () => {}, onEnd: () => {} });
-    expect(spoken[0]?.rate).toBe(0.4);
+    expect(spoken[0]?.rate).toBe(0.75);
     spoken[0]?.onend?.();
-    vi.advanceTimersByTime(600);
+    vi.advanceTimersByTime(250);
     expect(spoken).toHaveLength(1);
     vi.advanceTimersByTime(100);
     expect(spoken.map((u) => u.text)).toEqual(["Nice", "to"]);

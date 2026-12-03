@@ -65,7 +65,8 @@ describe("recorded bilingual lessons", () => {
     const audio = FakeAudio.instances[0]!;
     audio.onloadedmetadata?.();
     await Promise.resolve();
-    expect(audio.currentTime).toBe(2);
+    expect(audio.currentTime).toBe(1.92); // slightly early, so the first sound is not cut
+    audio.onseeked?.();
     expect(start).toHaveBeenCalledOnce();
     audio.currentTime = 3.03;
     vi.advanceTimersByTime(20);
@@ -89,6 +90,8 @@ describe("recorded bilingual lessons", () => {
     const audio = FakeAudio.instances[0]!;
     audio.play.mockRejectedValueOnce(Object.assign(new Error("Autoplay blocked"), { name: "NotAllowedError" })).mockResolvedValue(undefined);
     audio.onloadedmetadata?.(); await Promise.resolve(); await Promise.resolve();
+    vi.advanceTimersByTime(400); audio.onseeked?.();
+    await Promise.resolve(); await Promise.resolve();
     expect(failed).not.toHaveBeenCalled();
     document.dispatchEvent(new Event("pointerdown"));
     await Promise.resolve();

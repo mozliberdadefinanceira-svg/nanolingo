@@ -74,8 +74,15 @@ export function playRecordedClip(clip: RecordedClip, callbacks: RecordedPlayback
     if (stopped) return;
     // Setting a Blob source can reset the element's rate on mobile Chromium.
     audio.playbackRate = playbackRate;
-    try { audio.currentTime = clip.start; } catch { fail(); return; }
-    attemptPlay();
+    // MP3 seeking lands a few ms late and some phones fade in: start slightly early (the sprite has silence between clips)
+    // and wait for the seek to finish, so short words like "oi" or "hoje" keep their first sound.
+    const target = Math.max(0, clip.start - 0.08);
+    if (Math.abs(audio.currentTime - target) < 0.005) { attemptPlay(); return; }
+    let played = false;
+    const go = () => { if (played || stopped) return; played = true; attemptPlay(); };
+    audio.onseeked = go;
+    setTimeout(go, 400);
+    try { audio.currentTime = target; } catch { fail(); return; }
   };
   audio.onplaying = () => {
     if (stopped) return;
@@ -95,6 +102,6 @@ export function playRecordedClip(clip: RecordedClip, callbacks: RecordedPlayback
   return () => {
     if (stopped) return;
     stopped = true; clear(); audio.onloadedmetadata = null; audio.onplaying = null;
-    audio.onended = null; audio.onerror = null; audio.pause();
+    audio.onended = null; audio.onerror = null; audio.onseeked = null; audio.pause();
   };
 }

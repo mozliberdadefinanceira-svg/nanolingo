@@ -10,7 +10,8 @@
 - Admin bypass for level/checkpoint/exam locks comes from `getLessonAccess().isAdmin` (server role check), never client state.
 
 # Recorded lesson experience
-- Production speech resolves only through audio-catalog; missing personal text stays visible and never invokes browser synthesis, while legacy synthesis tests are explicitly isolated.
+- Production speech prefers audio-catalog recordings; when a clip is missing or fails, device synthesis is the last resort, because a silent word blocks learning.
+- Teaching speeds stay near natural (syllables 0.85, stretched 0.92, short word gaps) and clips start 80 ms early after the seek completes, so short words keep their first sound.
 - Cache whole public audio sprites on account activation/reconnect and play local Blobs with rate restored after metadata, so offline seeking and pitch-preserved slow speech survive mobile source resets.
 - Manual capture is the initial session/dialog mode; opted-in automatic turns use the shared handsfree rules, and unsupported offline recognition offers keyboard access rather than compulsory recording/self-scoring.
 - Keep curated pronunciation overrides above the bundled CMU phoneme dictionary, so all curriculum reading aids remain available offline.

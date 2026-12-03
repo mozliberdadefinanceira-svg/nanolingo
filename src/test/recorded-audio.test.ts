@@ -20,6 +20,7 @@ class FakeAudio {
   onloadedmetadata: (() => void) | null = null;
   onplaying: (() => void) | null = null;
   onended: (() => void) | null = null;
+  onseeked: (() => void) | null = null;
   onerror: (() => void) | null = null;
   play = vi.fn(async () => { this.paused = false; this.onplaying?.(); });
   pause = vi.fn(() => { this.paused = true; });

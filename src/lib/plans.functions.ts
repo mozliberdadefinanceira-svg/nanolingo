@@ -1,3 +1,4 @@
+import { planPrice } from "./launch-offer";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -58,7 +59,10 @@ export const submitPaymentRequest = createServerFn({ method: "POST" }).middlewar
   const info = await context.supabase.rpc("student_payment_info");
   if (info.error) throw new Error("Não foi possível verificar os dados de pagamento.");
   const s = readPaymentSettings(info.data);
-  const amount = data.country === "BR" ? s.br[data.plan] : s.mz[data.plan];
+  // An active launch offer sets the Mozambican price, matching what the checkout shows.
+  const offer = await context.supabase.from("launch_offers").select("basic_price, advanced_price, created_at, expires_at").eq("user_id", context.userId).maybeSingle();
+  if (offer.error) throw new Error("Não foi possível verificar a promoção.");
+  const amount = planPrice(s, data.plan, data.country === "BR" ? "br" : "mz", offer.data, new Date());
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   // Resending replaces a request that is still waiting for the admin (never one the AI already approved).
   await supabaseAdmin.from("payment_requests").delete().eq("user_id", context.userId).eq("status", "pending").is("ai_approved_at", null);

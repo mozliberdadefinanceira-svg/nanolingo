@@ -1,9 +1,9 @@
 # NanoLingo — expansão da trilha
 
 ## Identidade NanoLingo e sessão persistente
-- [ ] Substituir também o favicon.ico antigo pelo mascote NanoLingo.
-- [ ] Restaurar imediatamente a conta guardada, sem página de vendas intermédia nem logout por verificação transitória.
-- [ ] Testar recarregamento autenticado e conservar a limpeza de dados apenas na saída explícita.
+- [x] Substituir também o favicon.ico antigo pelo mascote NanoLingo.
+- [x] Restaurar imediatamente a conta guardada, sem página de vendas intermédia nem logout por verificação transitória.
+- [x] Testar recarregamento autenticado (3 recargas sem página de vendas) e conservar a limpeza de dados apenas na saída explícita.
 
 ## Instalação e reabertura offline (Ducma005x)
 - [x] Corrigir páginas offline e conservar acesso local da conta sem chamadas bloqueantes à rede.

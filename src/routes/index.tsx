@@ -42,6 +42,9 @@ export const Route = createFileRoute("/")({
     { name: "twitter:card", content: "summary_large_image" },
   ] }),
   validateSearch: (search: Record<string, unknown>): { ref?: string } => { const ref = cleanCode(typeof search["ref"] === "string" ? search["ref"] : ""); return ref ? { ref } : {}; },
+  // The device account lives in browser storage; deciding on the server would flash the sales page.
+  ssr: false,
+  pendingComponent: () => <main className="grid min-h-dvh place-items-center bg-background font-display text-3xl font-bold text-primary">NanoLingo</main>,
   beforeLoad: async () => ({ learnerId: typeof window === "undefined" ? null : await signedInUserId() }),
   loader: ({ context }) => context.learnerId ? null : context.queryClient.ensureQueryData(salesPricesQuery),
   errorComponent: () => <div className="p-8 text-center">Não foi possível abrir a página. Atualize para tentar novamente.</div>,

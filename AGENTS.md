@@ -43,7 +43,7 @@ use the editor.
 - Keep game rewards in the existing device-local progress collection, claiming each run achievement once and merging collectible vocabulary through bookWords; pause timed games while a reward chest is open.
 - Render affective reactions through Mentor and shared mentor-reactions rules without replacing official mascot artwork or interrupting step audio.
 - Accounts use Cloud email/password auth: phone sign-ups use the derived address from `phoneLogin` (country dial code + number) and every password goes through `authPassword`, so any password works and phone accounts need no SMS; auto-confirm is on because sign-up must enter the app immediately.
-- Signed-in pages live under `src/routes/_authenticated/` (index.tsx keeps its own ssr:false gate); gates use `signedInUserId`, which trusts the saved session when offline so the offline app keeps opening.
+- Signed-in pages live under `src/routes/_authenticated/` (index.tsx keeps its own ssr:false gate); gates use `signedInUserId`, which restores the saved device owner first, online or offline, so a session refresh never flashes the sales page; only the explicit settings sign-out clears it, and cloud calls still verify the bearer.
 - Device progress, personal objects and warm-up keys use `local-account.ts` account-ID namespaces; voice capsules use per-account IndexedDB databases, and identity changes invalidate stores and remount the route subtree before rendering, so switching accounts cannot expose previous learner state or audio previews.
 - Progress syncs through `cloud-sync.ts` to `user_progress` (one jsonb row per user), merged with `mergeProgress`; explicit sign-out saves successfully before purging account storage and capsules, so unsynced learning is not silently lost.
 

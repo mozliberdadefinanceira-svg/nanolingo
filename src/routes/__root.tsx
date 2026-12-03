@@ -16,8 +16,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { registerOffline } from "../lib/pwa";
 import { supabase } from "@/integrations/supabase/client";
 import { startCloudSync, stopCloudSync } from "../lib/cloud-sync";
-import { activateLocalAccount, forgetLocalAccount, localAccountId, subscribeAccount } from "../lib/local-account";
-import { purgeVoiceDatabase } from "../lib/voice-capsules";
+import { activateLocalAccount, localAccountId, subscribeAccount } from "../lib/local-account";
 import { downloadLessonAudio, downloadLessonArt } from "../lib/audio-downloads";
 import { lessonAudioUrls } from "../lib/audio-catalog";
 import { prepareOfflineRecognition } from "../lib/offline-recognition";
@@ -100,7 +99,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:description", content: "Aprende inglês do zero com a tua voz." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
@@ -164,10 +162,9 @@ function RootComponent() {
       }
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       if (event === "SIGNED_OUT") {
-        const owner = localAccountId();
-        stopCloudSync(); forgetLocalAccount(); queryClient.clear();
-        void purgeVoiceDatabase(owner).catch(() => undefined);
-        void purgeVoiceDatabase(null, true).catch(() => undefined);
+        // Token refresh can end a cloud session transiently. Keep the device account and
+        // its local learning intact; the explicit settings sign-out already purges them.
+        stopCloudSync(); queryClient.clear();
       }
       void router.invalidate();
       if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();

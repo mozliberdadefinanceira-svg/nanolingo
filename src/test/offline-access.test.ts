@@ -24,6 +24,13 @@ describe("offline account and lessons", () => {
     mocks.getSession.mockResolvedValue({ data: { session: null } });
     expect(await signedInUserId()).toBeNull();
   });
+  it("restores a signed-in learner immediately online without a second session check", async () => {
+    activateLocalAccount("learner-a");
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    expect(await signedInUserId()).toBe("learner-a");
+    expect(mocks.getSession).not.toHaveBeenCalled();
+    expect(mocks.getUser).not.toHaveBeenCalled();
+  });
   it("keeps server-verified lesson availability across offline relaunch, without storing an admin role", async () => {
     activateLocalAccount("learner-a"); mocks.access.mockResolvedValue(result);
     const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);

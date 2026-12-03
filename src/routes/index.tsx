@@ -1,8 +1,9 @@
 import { assetUrl } from "@/lib/asset-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { signedInUserId } from "@/lib/cloud-sync";
+import { localAccountId, subscribeAccount } from "@/lib/local-account";
 import { formatSpoken } from "@/lib/warmth";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronDown, Flame, Lock, Play, RotateCcw, Trophy, Volume2, X } from "lucide-react";
 import { Shell, Dot } from "@/components/Shell";
 import { WordVisual } from "@/components/WordVisual";
@@ -51,9 +52,8 @@ export const Route = createFileRoute("/")({
 function Entry() {
   const { learnerId } = Route.useRouteContext();
   const { ref } = Route.useSearch();
-  const [signedIn, setSignedIn] = useState(learnerId);
-  useEffect(() => { let active = true; void signedInUserId().then(id => { if (active) setSignedIn(id); }); return () => { active = false; }; }, []);
-  return signedIn ? <Home /> : <SalesPage refCode={ref} videoSrc={assetUrl(salesVideo.url)} posterSrc={assetUrl(salesPoster.url)} />;
+  const deviceId = useSyncExternalStore(subscribeAccount, localAccountId, () => null);
+  return (learnerId ?? deviceId) ? <Home /> : <SalesPage refCode={ref} videoSrc={assetUrl(salesVideo.url)} posterSrc={assetUrl(salesPoster.url)} />;
 }
 
 function Home() {

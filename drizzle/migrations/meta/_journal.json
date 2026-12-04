@@ -36,6 +36,20 @@
       "when": 1796155741366,
       "tag": "0004_reset_launch_offers_100_200",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796368811169,
+      "tag": "0005_campaign_visit_attribution",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796368993044,
+      "tag": "0006_restrict_campaign_table_access",
+      "breakpoints": true
     }
   ]
 }

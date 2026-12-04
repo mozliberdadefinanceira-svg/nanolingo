@@ -23,6 +23,7 @@ import { prepareOfflineRecognition } from "../lib/offline-recognition";
 import { lessonAccessQuery } from "../lib/lesson-access-query";
 import { MASCOT_ASSETS } from "../lib/mentor";
 import { observeInstallation } from "../lib/install";
+import { observeCampaignVisits } from "../lib/campaign-attribution";
 
 function NotFoundComponent() {
   return (
@@ -137,6 +138,7 @@ function RootComponent() {
   const userId = useSyncExternalStore(subscribeAccount, localAccountId, () => null);
   const router = useRouter();
   useEffect(() => { void registerOffline().catch(() => undefined); primeSpeechOnFirstTap(); return observeInstallation(); }, []);
+  useEffect(() => observeCampaignVisits(), []);
   useEffect(() => {
     if (!userId) return;
     const download = () => {

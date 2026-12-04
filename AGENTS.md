@@ -71,3 +71,4 @@ use the editor.
 - Server start fills SUPABASE_URL/PUBLISHABLE_KEY from build-time VITE_* values (`src/lib/runtime-env.ts`), so self-hosted Cloudflare deploys need no manual variables.
 - The install bar appears only after sign-up questions are answered (Shell checks progress.profile), never on the sales page, to keep first contact professional.
 - Generate PWA files in the resolved client environment output before Nitro builds its asset manifest, so Cloudflare deploys include sw.js and its Workbox dependency.
+- Campaign visits use capability-scoped public RPCs, Auth-only signup linking and role-checked aggregate reports to avoid private keys or partner data leaks.

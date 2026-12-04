@@ -12,6 +12,8 @@ import { getPartnerOverview, requestWithdrawal, savePayout, type PartnerOverview
 import { getCheckout, getPaymentImageUrl } from "@/lib/plans.functions";
 import { availableBalance, canWithdraw, commissionStatus, insufficientMessage, money, PIX_KEY_TYPES, type Currency, type PixKeyType } from "@/lib/partners";
 import { asPlan, PLAN_LABEL } from "@/lib/plans";
+import { CampaignLinks, CampaignReport } from "@/components/CampaignReport";
+import { campaignQuery } from "@/lib/campaign-query";
 
 const overviewQuery = queryOptions({ queryKey: ["partner-overview"], queryFn: () => getPartnerOverview(), staleTime: 0 });
 export const Route = createFileRoute("/_authenticated/parceiros")({
@@ -22,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/parceiros")({
     { property: "og:description", content: "Convida, acompanha a tua rede e levanta as tuas comissões." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(overviewQuery),
+  loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(overviewQuery), context.queryClient.ensureQueryData(campaignQuery(false))]),
   pendingComponent: () => <Shell><p role="status" className="p-8 text-center text-muted-foreground">A carregar…</p></Shell>,
   errorComponent: ({ error }) => <Shell><p role="alert" className="p-8 text-center">{error instanceof Error ? error.message : "Erro."}</p></Shell>,
   component: Partners,
@@ -91,13 +93,15 @@ function Partners() {
   const link = data.code ? inviteLink(PUBLIC_APP_ORIGIN, data.code) : "";
   const now = new Date();
   if (data.isAdmin) return <Shell><div className="mx-auto max-w-xl p-6"><h1 className="font-display text-3xl font-bold">Parceiros</h1><p className="mt-3 text-muted-foreground">Administradores não participam como parceiros. Usa o painel “Parceiros e caixa” na Administração.</p></div></Shell>;
-  return <Shell><div className="mx-auto max-w-2xl space-y-6 p-5">
+  return <Shell><div className="mx-auto w-full min-w-0 max-w-2xl space-y-6 py-5">
     <div><h1 className="font-display text-3xl font-bold">Parceiros</h1><p className="mt-1 text-muted-foreground">Ganha comissão por cada plano vendido com o teu convite: Básico 100 MT / R$ 10,00 · Avançado 165 MT / R$ 16,90.</p></div>
     <section className="rounded-2xl border border-border bg-card p-5">
       <p className="text-sm text-muted-foreground">O teu código</p><p className="font-display text-3xl font-black tracking-widest">{data.code ?? "—"}</p>
       <p className="mt-2 break-all text-sm">{link}</p>
       <div className="mt-3 flex flex-wrap gap-2"><CopyBtn value={link} label="Copiar link completo" /><CopyBtn value={data.code ?? ""} label="Copiar só o código" /></div>
     </section>
+    <CampaignLinks code={data.code} />
+    <CampaignReport />
     <WalletCard c="MZN" data={data} icons={icons} />
     <WalletCard c="BRL" data={data} icons={icons} />
     <section className="rounded-2xl border border-border bg-card p-5">

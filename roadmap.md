@@ -196,3 +196,9 @@
 - [x] Microfone manual por padrão, alternância automática; conta temporária abriu primeira aula só depois de desligar a rede, ouviu áudios locais a 0,6/0,78/1×, respondeu e avançou com reconhecimento simulado, sem síntese.
 - [ ] Gravar 15 orientações adicionais (jogos, modo sem microfone, aquecimento, objetos e cápsulas): geração recusada por créditos insuficientes; textos continuam visíveis sem síntese. Lista em `src/lib/pending-audio-prompts.json`.
 - [ ] Verificar reconhecimento/qualidade auditiva em telefone físico e reabertura offline na versão publicada: ambiente disponível é pré-visualização sem worker, microfone de teste simulado.
+
+## Origens dos anúncios e parceiros
+- [x] Registar visitas anónimas por origem e parceiro; associar cadastro sem alterar autenticação.
+- [x] Acrescentar links Meta/TikTok copiáveis e relatórios diários privados para parceiros e administrador.
+- [x] 36 testes passaram; cadastro real Meta, deduplicação de recarga, saída TikTok, cópia dos links, bloqueio de leituras diretas e relatório admin negado ao parceiro; painel admin e parceiro verificados em computador e celular com contas de teste.
+- [ ] Aplicar e verificar no domínio: depende de novo deploy Cloudflare; históricos anteriores não são recuperados.

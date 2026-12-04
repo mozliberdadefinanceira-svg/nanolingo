@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ArrowLeft, Cloud, Eye, EyeOff } from "lucide-react";
+import { signupCampaignMetadata } from "@/lib/campaign-attribution";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({ meta: [
@@ -95,7 +96,8 @@ function AuthPage() {
     try {
       if (mode === "signup") {
         const invitation = lockedRefCode || refCode;
-        const { data, error: err } = await supabase.auth.signUp({ email: login, password: authPassword(password), options: { emailRedirectTo: window.location.origin, data: { name: name.trim(), country, contact_method: method, ...(invitation ? { ref: invitation } : {}) } } });
+        const campaign = await signupCampaignMetadata();
+        const { data, error: err } = await supabase.auth.signUp({ email: login, password: authPassword(password), options: { emailRedirectTo: window.location.origin, data: { name: name.trim(), country, contact_method: method, ...campaign, ...(invitation ? { ref: invitation } : {}) } } });
         if (err) return setError(/registered|exists/i.test(err.message) ? "Esta conta já existe. Toca em “Já tenho conta” para entrar." : "Não foi possível criar a conta. Tenta de novo.");
         if (!data.session) return setError("Conta criada. Toca em “Já tenho conta” para entrar.");
         localStorage.removeItem(REFERRAL_KEY);

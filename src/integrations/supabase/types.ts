@@ -42,6 +42,40 @@ export type Database = {
         }
         Relationships: []
       }
+      campaign_visits: {
+        Row: {
+          ended_at: string | null
+          last_seen_at: string
+          partner_id: string | null
+          signup_at: string | null
+          signup_user_id: string | null
+          source: string
+          started_at: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          ended_at?: string | null
+          last_seen_at?: string
+          partner_id?: string | null
+          signup_at?: string | null
+          signup_user_id?: string | null
+          source: string
+          started_at?: string
+          token_hash: string
+        }
+        Update: {
+          ended_at?: string | null
+          last_seen_at?: string
+          partner_id?: string | null
+          signup_at?: string | null
+          signup_user_id?: string | null
+          source?: string
+          started_at?: string
+          token_hash?: string
+        }
+        Relationships: []
+      }
       launch_offers: {
         Row: {
           advanced_price: number
@@ -478,6 +512,10 @@ export type Database = {
       admin_partner_finance: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_partner_network: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_students: { Args: Record<PropertyKey, never>; Returns: Json }
+      campaign_report: {
+        Args: { _admin?: boolean; _day?: string }
+        Returns: Json
+      }
       claim_launch_offer: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
@@ -508,6 +546,15 @@ export type Database = {
       }
       record_ai_payment_verdict: {
         Args: { _approved: boolean; _id: string; _note: string }
+        Returns: undefined
+      }
+      record_campaign_visit: {
+        Args: {
+          _action?: string
+          _ref?: string
+          _source?: string
+          _token: string
+        }
         Returns: undefined
       }
       record_student_visit: {

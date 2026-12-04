@@ -25,6 +25,7 @@ import { Route as AuthenticatedParceirosRouteImport } from './routes/_authentica
 import { Route as AuthenticatedPlanosRouteImport } from './routes/_authenticated/planos'
 import { Route as AuthenticatedRevisaoRouteImport } from './routes/_authenticated/revisao'
 import { Route as AuthenticatedVozRouteImport } from './routes/_authenticated/voz'
+import { Route as AuthenticatedAdministracaoOrigensRouteImport } from './routes/_authenticated/administracao_.origens'
 import { Route as AuthenticatedAdministracaoPagamentosRouteImport } from './routes/_authenticated/administracao_.pagamentos'
 import { Route as AuthenticatedAdministracaoParceirosRouteImport } from './routes/_authenticated/administracao_.parceiros'
 import { Route as AuthenticatedAdministracaoSolicitacoesRouteImport } from './routes/_authenticated/administracao_.solicitacoes'
@@ -115,6 +116,12 @@ const AuthenticatedVozRoute = AuthenticatedVozRouteImport.update({
   path: '/voz',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAdministracaoOrigensRoute =
+  AuthenticatedAdministracaoOrigensRouteImport.update({
+    id: '/administracao_/origens',
+    path: '/administracao/origens',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdministracaoPagamentosRoute =
   AuthenticatedAdministracaoPagamentosRouteImport.update({
     id: '/administracao_/pagamentos',
@@ -177,6 +184,7 @@ export interface FileRoutesByFullPath {
   '/planos': typeof AuthenticatedPlanosRoute
   '/revisao': typeof AuthenticatedRevisaoRoute
   '/voz': typeof AuthenticatedVozRoute
+  '/administracao/origens': typeof AuthenticatedAdministracaoOrigensRoute
   '/administracao/pagamentos': typeof AuthenticatedAdministracaoPagamentosRoute
   '/administracao/parceiros': typeof AuthenticatedAdministracaoParceirosRoute
   '/administracao/solicitacoes': typeof AuthenticatedAdministracaoSolicitacoesRoute
@@ -202,6 +210,7 @@ export interface FileRoutesByTo {
   '/planos': typeof AuthenticatedPlanosRoute
   '/revisao': typeof AuthenticatedRevisaoRoute
   '/voz': typeof AuthenticatedVozRoute
+  '/administracao/origens': typeof AuthenticatedAdministracaoOrigensRoute
   '/administracao/pagamentos': typeof AuthenticatedAdministracaoPagamentosRoute
   '/administracao/parceiros': typeof AuthenticatedAdministracaoParceirosRoute
   '/administracao/solicitacoes': typeof AuthenticatedAdministracaoSolicitacoesRoute
@@ -229,6 +238,7 @@ export interface FileRoutesById {
   '/_authenticated/planos': typeof AuthenticatedPlanosRoute
   '/_authenticated/revisao': typeof AuthenticatedRevisaoRoute
   '/_authenticated/voz': typeof AuthenticatedVozRoute
+  '/_authenticated/administracao_/origens': typeof AuthenticatedAdministracaoOrigensRoute
   '/_authenticated/administracao_/pagamentos': typeof AuthenticatedAdministracaoPagamentosRoute
   '/_authenticated/administracao_/parceiros': typeof AuthenticatedAdministracaoParceirosRoute
   '/_authenticated/administracao_/solicitacoes': typeof AuthenticatedAdministracaoSolicitacoesRoute
@@ -256,6 +266,7 @@ export interface FileRouteTypes {
     | '/planos'
     | '/revisao'
     | '/voz'
+    | '/administracao/origens'
     | '/administracao/pagamentos'
     | '/administracao/parceiros'
     | '/administracao/solicitacoes'
@@ -281,6 +292,7 @@ export interface FileRouteTypes {
     | '/planos'
     | '/revisao'
     | '/voz'
+    | '/administracao/origens'
     | '/administracao/pagamentos'
     | '/administracao/parceiros'
     | '/administracao/solicitacoes'
@@ -307,6 +319,7 @@ export interface FileRouteTypes {
     | '/_authenticated/planos'
     | '/_authenticated/revisao'
     | '/_authenticated/voz'
+    | '/_authenticated/administracao_/origens'
     | '/_authenticated/administracao_/pagamentos'
     | '/_authenticated/administracao_/parceiros'
     | '/_authenticated/administracao_/solicitacoes'
@@ -437,6 +450,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedVozRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/administracao_/origens': {
+      id: '/_authenticated/administracao_/origens'
+      path: '/administracao/origens'
+      fullPath: '/administracao/origens'
+      preLoaderRoute: typeof AuthenticatedAdministracaoOrigensRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/administracao_/pagamentos': {
       id: '/_authenticated/administracao_/pagamentos'
       path: '/administracao/pagamentos'
@@ -510,6 +530,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPlanosRoute: typeof AuthenticatedPlanosRoute
   AuthenticatedRevisaoRoute: typeof AuthenticatedRevisaoRoute
   AuthenticatedVozRoute: typeof AuthenticatedVozRoute
+  AuthenticatedAdministracaoOrigensRoute: typeof AuthenticatedAdministracaoOrigensRoute
   AuthenticatedAdministracaoPagamentosRoute: typeof AuthenticatedAdministracaoPagamentosRoute
   AuthenticatedAdministracaoParceirosRoute: typeof AuthenticatedAdministracaoParceirosRoute
   AuthenticatedAdministracaoSolicitacoesRoute: typeof AuthenticatedAdministracaoSolicitacoesRoute
@@ -534,6 +555,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPlanosRoute: AuthenticatedPlanosRoute,
   AuthenticatedRevisaoRoute: AuthenticatedRevisaoRoute,
   AuthenticatedVozRoute: AuthenticatedVozRoute,
+  AuthenticatedAdministracaoOrigensRoute:
+    AuthenticatedAdministracaoOrigensRoute,
   AuthenticatedAdministracaoPagamentosRoute:
     AuthenticatedAdministracaoPagamentosRoute,
   AuthenticatedAdministracaoParceirosRoute:

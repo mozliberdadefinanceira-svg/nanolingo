@@ -31,6 +31,25 @@ describe("offline account and lessons", () => {
     expect(mocks.getSession).not.toHaveBeenCalled();
     expect(mocks.getUser).not.toHaveBeenCalled();
   });
+  it("keeps the saved domain account in standalone through offline relaunches until explicit sign-out", async () => {
+    Object.defineProperty(navigator, "standalone", { configurable: true, value: true });
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    try {
+      activateLocalAccount("domain-learner");
+      mocks.getSession.mockRejectedValue(new Error("session refresh unavailable"));
+      for (const connected of [false, true, false]) {
+        online.mockReturnValue(connected);
+        vi.resetModules();
+        const restored = await import("@/lib/cloud-sync");
+        expect(await restored.signedInUserId()).toBe("domain-learner");
+      }
+      expect(mocks.getSession).not.toHaveBeenCalled();
+      forgetLocalAccount();
+      mocks.getSession.mockResolvedValue({ data: { session: null } });
+      const restored = await import("@/lib/cloud-sync");
+      expect(await restored.signedInUserId()).toBeNull();
+    } finally { Reflect.deleteProperty(navigator, "standalone"); }
+  });
   it("keeps server-verified lesson availability across offline relaunch, without storing an admin role", async () => {
     activateLocalAccount("learner-a"); mocks.access.mockResolvedValue(result);
     const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);

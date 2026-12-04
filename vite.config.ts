@@ -6,6 +6,7 @@
 // Never set ssr.external or resolve.external. Never add compression.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { VitePWA } from "vite-plugin-pwa";
+import { pwaOutputIntegration } from "./scripts/pwa-output";
 
 export default defineConfig({
   tanstackStart: {
@@ -15,6 +16,8 @@ export default defineConfig({
     plugins: [
       VitePWA({
         outDir: "dist/client",
+        // Use Nitro's actual public output, before its server asset manifest is built.
+        integration: pwaOutputIntegration,
         registerType: "autoUpdate",
         injectRegister: null,
         manifest: false,

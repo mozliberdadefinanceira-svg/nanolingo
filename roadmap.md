@@ -1,5 +1,10 @@
 # NanoLingo — expansão da trilha
 
+## Offline no domínio Cloudflare
+- [x] Gerar sw.js e Workbox na pasta pública real do deploy (dist/client no Lovable, .output/public fora), antes do catálogo de arquivos do servidor; cabeçalhos de atualização para sw.js.
+- [x] 24 testes passaram; geração real de sw.js/Workbox verificada e conta temporária standalone manteve três recargas e abriu a aula com serviços online bloqueados. Worker real no domínio ainda depende de deploy; pré-visualização não o registra.
+- [ ] Confirmar atualização no domínio publicado; depende de novo deploy Cloudflare.
+
 ## Identidade NanoLingo e sessão persistente
 - [x] Substituir também o favicon.ico antigo pelo mascote NanoLingo.
 - [x] Restaurar imediatamente a conta guardada, sem página de vendas intermédia nem logout por verificação transitória.

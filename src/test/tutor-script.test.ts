@@ -30,7 +30,7 @@ describe("tutor speech stays short", () => {
 describe("topic 1.1 greetings teach like a teacher", () => {
   const topic = LEVELS[0]?.topics[0];
   it("follows a connected conversation order", () =>
-    expect(topic?.words.map((w) => w.en)).toEqual(["Hi", "Hello", "How are you?", "I'm good, thanks!", "See you later", "Goodbye"]));
+    expect(topic?.words.map((w) => w.en)).toEqual(["Hello", "Hi", "How are you?", "I'm good, and you?", "I'm good too", "Good morning", "Good afternoon", "Good evening"]));
   it("sayEn is brief and ends with the English word right before the mic", () => {
     const hi = topic?.words.find((w) => w.en === "Hi");
     if (!hi) throw new Error("Missing Hi");

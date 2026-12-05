@@ -13,10 +13,8 @@ describe("connected phrases", () => {
   it("Tema 1.1 joins Hello and How are you? into one sentence", () => {
     expect(topic("1.1").combos?.map((w) => w.en)).toContain("Hello, how are you?");
   });
-  it("Tema 1.2 reuses How are you? from Tema 1.1 with Good morning", () => {
-    const en = topic("1.2").combos?.map((w) => w.en) ?? [];
-    expect(en).toContain("Good morning, how are you?");
-    expect(en).toContain("Good morning! I'm good, thanks!");
+  it("Tema 1.3 joins And you? with My name is", () => {
+    expect(topic("1.3").combos?.map((w) => w.en)).toContain("My name is Ana, and you?");
   });
   it("combined phrases come after every single word and are practised both ways", () => {
     const t = topic("1.1");

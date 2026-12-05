@@ -5,12 +5,12 @@ import { DEFAULT, levelUnlocked } from "@/lib/progress";
 describe("complete learning path", () => {
   it("has real content in every one of the 60 lessons", () => {
     expect(LEVELS).toHaveLength(10);
-    expect(LEVELS.flatMap((level) => level.topics)).toHaveLength(60);
+    expect(LEVELS.flatMap((level) => level.topics)).toHaveLength(64);
     for (const level of LEVELS) {
       expect(level.goal.length).toBeGreaterThan(20);
-      expect(level.topics).toHaveLength(6);
+      expect(level.topics).toHaveLength(level.n === 1 ? 10 : 6);
       for (const topic of level.topics) {
-        expect(topic.words).toHaveLength(6);
+        if (level.n === 1) expect(topic.words.length).toBeGreaterThanOrEqual(2); else expect(topic.words).toHaveLength(6);
         for (const word of topic.words) {
           expect(word.en.trim().length).toBeGreaterThan(0);
           expect(word.pt.trim().length).toBeGreaterThan(0);
@@ -22,7 +22,7 @@ describe("complete learning path", () => {
   it("keeps every saved-progress word id unique", () => {
     const ids = ALL_WORDS.map((word) => word.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(levelWords(1)).toHaveLength(36);
+    expect(levelWords(1)).toHaveLength(51);
     expect(levelWords(10)).toHaveLength(36);
   });
 
@@ -33,7 +33,7 @@ describe("complete learning path", () => {
   });
 
   it("names themes without exposing dry numeric substep ids", () => {
-    expect(topicLabel(LEVELS[0]!.topics[0]!)).toBe("Tema 1: Cumprimentar alguém");
+    expect(topicLabel(LEVELS[0]!.topics[0]!)).toBe("Tema 1: Cumprimentos");
     expect(topicLabel(LEVELS[0]!.topics[0]!)).not.toContain("1.1");
   });
 
@@ -50,5 +50,17 @@ describe("sentence builder curve", () => {
     expect(list).toHaveLength(4);
     expect(EASY_SENTENCES).toContain("Nice to meet you");
     list.slice(0, 3).forEach((s) => expect(EASY_SENTENCES).toContain(s));
+  });
+});
+
+describe("class one themes", () => {
+  it("has the ten requested themes, each English item once and no plural vocês", () => {
+    const one = LEVELS[0]!;
+    expect(one.topics).toHaveLength(10);
+    const en = one.topics.flatMap((t) => t.words.map((w) => w.en.toLowerCase()));
+    expect(new Set(en).size).toBe(en.length);
+    const this_ = one.topics[9]!.words.find((w) => w.en === "This")!;
+    expect(this_.pt).toBe("Isto, este, esta");
+    expect(one.topics.flatMap((t) => t.words).some((w) => /vocês/i.test(`${w.pt} ${w.br ?? ""}`))).toBe(false);
   });
 });

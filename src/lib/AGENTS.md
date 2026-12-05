@@ -15,3 +15,4 @@
 - Cache whole public audio sprites on account activation/reconnect and play local Blobs with rate restored after metadata, so offline seeking and pitch-preserved slow speech survive mobile source resets.
 - Manual capture is the initial session/dialog mode; opted-in automatic turns use the shared handsfree rules, and unsupported offline recognition offers keyboard access rather than compulsory recording/self-scoring.
 - Keep curated pronunciation overrides above the bundled CMU phoneme dictionary, so all curriculum reading aids remain available offline.
+- Class 1 (curriculum.ts) has ten themes 1.1–1.10 with variable word counts and `g1-` ids; one card per English item with all singular meanings, so learners see every meaning at once.

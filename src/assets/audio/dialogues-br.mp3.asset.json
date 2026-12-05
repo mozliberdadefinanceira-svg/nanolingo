@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "asset_id": "849a2c07-b6eb-4c26-b40b-187bb3e0f275",
+  "asset_id": "e0a6e51c-24d9-4af5-86e3-12b8d58295da",
   "project_id": "93a2b8db-8a96-4f00-922a-39e914cc4790",
-  "url": "/__l5e/assets-v1/849a2c07-b6eb-4c26-b40b-187bb3e0f275/dialogues-br.mp3",
-  "r2_key": "a/v1/93a2b8db-8a96-4f00-922a-39e914cc4790/849a2c07-b6eb-4c26-b40b-187bb3e0f275/dialogues-br.mp3",
+  "url": "/__l5e/assets-v1/e0a6e51c-24d9-4af5-86e3-12b8d58295da/dialogues-br.mp3",
+  "r2_key": "a/v1/93a2b8db-8a96-4f00-922a-39e914cc4790/e0a6e51c-24d9-4af5-86e3-12b8d58295da/dialogues-br.mp3",
   "original_filename": "dialogues-br.mp3",
-  "size": 6575277,
+  "size": 6581757,
   "content_type": "audio/mpeg",
-  "created_at": "2026-12-01T16:27:01Z"
+  "created_at": "2026-12-05T17:36:15Z"
 }

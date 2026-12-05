@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "asset_id": "811bf310-f8db-44f4-81cf-a2f8f4b4e8a5",
+  "asset_id": "3c48d123-a99d-4a3a-ab1d-66421912225d",
   "project_id": "93a2b8db-8a96-4f00-922a-39e914cc4790",
-  "url": "/__l5e/assets-v1/811bf310-f8db-44f4-81cf-a2f8f4b4e8a5/level-5-mz.mp3",
-  "r2_key": "a/v1/93a2b8db-8a96-4f00-922a-39e914cc4790/811bf310-f8db-44f4-81cf-a2f8f4b4e8a5/level-5-mz.mp3",
+  "url": "/__l5e/assets-v1/3c48d123-a99d-4a3a-ab1d-66421912225d/level-5-mz.mp3",
+  "r2_key": "a/v1/93a2b8db-8a96-4f00-922a-39e914cc4790/3c48d123-a99d-4a3a-ab1d-66421912225d/level-5-mz.mp3",
   "original_filename": "level-5-mz.mp3",
-  "size": 8411277,
+  "size": 9130125,
   "content_type": "audio/mpeg",
-  "created_at": "2026-12-01T16:28:16Z"
+  "created_at": "2026-12-05T17:38:16Z"
 }

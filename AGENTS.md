@@ -31,7 +31,7 @@ use the editor.
 
 - Keep speech transcription aliases in the shared speech matcher and personal-item factory, with English aliases in `altEn` and Portuguese aliases in `alt`, so every practice path uses the same tolerance without accepting the wrong response language.
 - Score short words by plain similarity plus a shared Portuguese-speaker phonetic key (`phoneticKey`) and curated variants; never artificially downgrade short answers, so accented but correct speech is not rejected.
-- Lessons always unlock the next topic; hesitant words are scheduled as red for the optional review route instead of a blocking confirmation round.
+- Other lessons always unlock the next topic; Class 1 unlocks only after its unaided quiz, reteaches misses and schedules a short later review.
 - Spaced repetition lives in `applyAnswer` (Leitner boxes `SR_INTERVALS`, `due` date) and `reviewIds` (red first, then due); grammar "why" notes are local regex rules in `src/lib/explain.ts` — no external AI, so the app stays offline.
 - Voice mirror recordings remain temporary object URLs; only explicitly saved voice capsules persist as Blobs in device-local IndexedDB, never uploaded, to keep offline comparison private. Win screens use Celebrate.
 - Use the shared Mentor component for mascot interactions and its local progress notebook; cache its CDN asset pointers with the offline worker so every surface uses the same art and saved notes.

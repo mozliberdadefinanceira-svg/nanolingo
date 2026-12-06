@@ -142,7 +142,7 @@ def write_manifest() -> None:
         imports.append(f'import audio{index} from "@/assets/audio/{sprite}.mp3.asset.json";')
         mapping.append(f'  "{sprite}": assetUrl(audio{index}.url),')
     # Hand-recorded prompt sprites kept outside the generated plan.
-    for name, var in (("class1-prompts", "audio39"), ("supplement-1", "audioSupplement1")):
+    for name, var in (("class1-prompts", "audioClass1Prompts"), ("supplement-1", "audioSupplement1")):
         imports.append(f'import {var} from "@/assets/audio/{name}.mp3.asset.json";')
         mapping.append(f'  "{name}": assetUrl({var}.url),')
     extra = (ROOT / "scripts" / "extra-audio-clips.txt").read_text().rstrip("\n")

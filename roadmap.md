@@ -202,3 +202,10 @@
 - [x] Acrescentar links Meta/TikTok copiáveis e relatórios diários privados para parceiros e administrador.
 - [x] 36 testes passaram; cadastro real Meta, deduplicação de recarga, saída TikTok, cópia dos links, bloqueio de leituras diretas e relatório admin negado ao parceiro; painel admin e parceiro verificados em computador e celular com contas de teste.
 - [ ] Aplicar e verificar no domínio: depende de novo deploy Cloudflare; históricos anteriores não são recuperados.
+
+## Nova sala de aula da 1ª Classe
+- [x] Substituir apenas os 10 temas da 1ª Classe por abertura falada, explicação completa, prática guiada e provinha por imagens/significado sem ajuda.
+- [x] Ensinar uso, comparações e conversas de todas as expressões; incluir o artigo "a" no tema Objetos e manter singular/uma ocorrência por cartão.
+- [x] Exigir aprovação para abrir o próximo tema, recuperar apenas os erros e agendar revisão curta noutro dia.
+- [x] Validar 512 testes, recuperação completa e primeira aula/revisão no navegador móvel.
+- [ ] Concluir e publicar o pacote offline das novas narrações; interrompido com os créditos do workspace esgotados.

@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AmostraGoodMorningRouteImport } from './routes/amostra-good-morning'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedAdministracaoRouteImport } from './routes/_authenticated/administracao'
 import { Route as AuthenticatedAquecimentoRouteImport } from './routes/_authenticated/aquecimento'
@@ -42,6 +43,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AmostraGoodMorningRoute = AmostraGoodMorningRouteImport.update({
+  id: '/amostra-good-morning',
+  path: '/amostra-good-morning',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -170,6 +176,7 @@ const AuthenticatedAvaliacaoLevelPartRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/amostra-good-morning': typeof AmostraGoodMorningRoute
   '/auth': typeof AuthRoute
   '/administracao': typeof AuthenticatedAdministracaoRoute
   '/aquecimento': typeof AuthenticatedAquecimentoRoute
@@ -196,6 +203,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/amostra-good-morning': typeof AmostraGoodMorningRoute
   '/auth': typeof AuthRoute
   '/administracao': typeof AuthenticatedAdministracaoRoute
   '/aquecimento': typeof AuthenticatedAquecimentoRoute
@@ -224,6 +232,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/amostra-good-morning': typeof AmostraGoodMorningRoute
   '/auth': typeof AuthRoute
   '/_authenticated/administracao': typeof AuthenticatedAdministracaoRoute
   '/_authenticated/aquecimento': typeof AuthenticatedAquecimentoRoute
@@ -252,6 +261,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/amostra-good-morning'
     | '/auth'
     | '/administracao'
     | '/aquecimento'
@@ -278,6 +288,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/amostra-good-morning'
     | '/auth'
     | '/administracao'
     | '/aquecimento'
@@ -305,6 +316,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/amostra-good-morning'
     | '/auth'
     | '/_authenticated/administracao'
     | '/_authenticated/aquecimento'
@@ -333,6 +345,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AmostraGoodMorningRoute: typeof AmostraGoodMorningRoute
   AuthRoute: typeof AuthRoute
 }
 
@@ -350,6 +363,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/amostra-good-morning': {
+      id: '/amostra-good-morning'
+      path: '/amostra-good-morning'
+      fullPath: '/amostra-good-morning'
+      preLoaderRoute: typeof AmostraGoodMorningRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -576,6 +596,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AmostraGoodMorningRoute: AmostraGoodMorningRoute,
   AuthRoute: AuthRoute,
 }
 export const routeTree = rootRouteImport

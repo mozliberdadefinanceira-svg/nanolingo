@@ -1,5 +1,11 @@
 # NanoLingo — expansão da trilha
 
+## Amostra isolada Good morning
+- [x] Criar /amostra-good-morning com quadro branco animado, mão seguindo o traço, nascer do sol, personagens e legendas pelo relógio do áudio; aulas intactas.
+- [x] Reutilizar apenas trechos da Ava enviada, português calmo aprovado e inglês restaurado ao ritmo normal; nenhuma mudança global de voz.
+- [x] Áudio de 22 s / 223 KB guardado localmente; 4 testes passam, computador/telemóvel sem erros ou overflow, pausa sincronizada e recarga com downloads de áudio bloqueados.
+- [ ] Reabertura totalmente offline no app instalado do domínio: aguarda deploy e teste físico, pois a pré-visualização não registra o worker.
+
 ## Offline no domínio Cloudflare
 - [x] Gerar sw.js e Workbox na pasta pública real do deploy (dist/client no Lovable, .output/public fora), antes do catálogo de arquivos do servidor; cabeçalhos de atualização para sw.js.
 - [x] 24 testes passaram; geração real de sw.js/Workbox verificada e conta temporária standalone manteve três recargas e abriu a aula com serviços online bloqueados. Worker real no domínio ainda depende de deploy; pré-visualização não o registra.

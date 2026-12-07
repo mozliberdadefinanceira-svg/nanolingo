@@ -799,10 +799,10 @@ export function classOneTeacherBlock(
             },
           ]
         : []),
-      { text: word.en, lang: "en-US" },
+      { text: word.en, lang: "en-US", translation: pt },
       { text: `${word.en} significa ${pt}. ${definition.usage}`, lang },
       { text: `Vê esta cena: ${definition.examplePt}`, lang },
-      { text: definition.exampleEn, lang: "en-US" },
+      { text: definition.exampleEn, lang: "en-US", translation: definition.examplePt },
       { text: `Repara na diferença. ${definition.comparison}`, lang },
       {
         text: `Então, quando usares esta expressão, lembra-te desta cena. ${word.en} significa ${pt}.`,
@@ -822,7 +822,7 @@ export function classOneArticleBlock(locale: Locale): TeacherBlock {
     example: { en: "A phone. A table. Water.", pt: "Um telefone. Uma mesa. Água." },
     parts: [
       { text: CLASS_ONE_GENERIC.article, lang },
-      { text: "A phone. A table. Water.", lang: "en-US" },
+      { text: "A phone. A table. Water.", lang: "en-US", translation: "Um telefone. Uma mesa. Água." },
       {
         text: "A acompanha phone e table porque são coisas contáveis. Water aparece sem a porque estamos a falar da água em geral.",
         lang,
@@ -841,8 +841,8 @@ export function classOneConversationBlock(topicId: string, locale: Locale): Teac
       lang,
     },
   ];
-  for (const item of definition?.conversation ?? []) {
-    parts.push({ text: item.en, lang: "en-US" }, { text: `${item.pt}. ${item.why}`, lang });
+  for (const [index, item] of (definition?.conversation ?? []).entries()) {
+    parts.push({ text: item.en, lang: "en-US", translation: item.pt, speaker: index % 2 ? "student" : "teacher" }, { text: `${item.pt}. ${item.why}`, lang });
   }
   parts.push({
     text: "Repara como cada resposta depende do que a outra pessoa disse. É assim que usamos as expressões numa conversa real.",
@@ -896,7 +896,7 @@ export function classOneCoachingBlocks(sourceId: string, expression: string, tra
       scene: visual, example: { en: expression, pt: translation },
       parts: [
         { text: coaching.pronunciation, lang },
-        { text: expression, lang: "en-US" },
+        { text: expression, lang: "en-US", translation },
         { text: "Agora repete em voz alta, com calma. Nesta parte não precisas de tocar no microfone.", lang },
       ],
       repeat: { expression, translation, reading: coaching.reading, seconds: classOneRepeatSeconds(expression) },

@@ -5,6 +5,7 @@ import { recordedClip, recordedSequence, legacySpeechTest, type RecordedClip } f
 /** A missing or broken recording must never leave a word silent: outside tests the device voice is the last resort. */
 const synthAllowed = () => import.meta.env.MODE !== "test" || legacySpeechTest();
 import { pauseRecordedPlayback, playRecordedClip, resumeRecordedPlayback } from "./recorded-player";
+import { voiceClip } from "./voice-audio";
 
 export function normalize(s: string, opts: { ignoreArticles?: boolean } = {}) {
   const normalized = s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -257,17 +258,18 @@ function afterCancel(synth: SpeechSynthesis, run: number, start: () => void) {
   setTimeout(() => { if (run === speechRun) start(); }, wait);
 }
 
-export function speak(text: string, opts: { slow?: boolean; lang?: string } = {}) {
+export function speak(text: string, opts: { slow?: boolean; lang?: string; voiceRole?: "conversation" } = {}) {
   if (typeof window === "undefined") return;
   // Use the human recording in either language whenever this exact phrase exists.
-  const recorded = typeof Audio === "undefined" ? undefined : recordedClip([{ text, lang: opts.lang ?? "en-US" }]);
+  const part = { text, lang: opts.lang ?? "en-US", ...(opts.voiceRole ? {voiceRole: opts.voiceRole} : {}) };
+  const recorded = typeof Audio === "undefined" ? undefined : recordedClip([part]);
   if (recorded) {
     const run = newSpeechRun();
     const stop = playRecordedClip(recorded, {
       rate: opts.slow ? 0.85 : 1,
       onStart: () => { if (run === speechRun) setSpeechActive(true); },
       onEnd: () => { if (run === speechRun) { stopRecorded = undefined; setSpeechActive(false); } },
-      onError: () => { if (run === speechRun) { stopRecorded = undefined; speakNative(text, opts); } },
+      onError: () => { if (run === speechRun) { stopRecorded = undefined; setSpeechActive(false); if (!voiceClip([part])) speakNative(text, opts); } },
     });
     stopRecorded = stop;
     return;
@@ -283,7 +285,7 @@ function speakNative(text: string, opts: { slow?: boolean; lang?: string } = {})
   afterCancel(synth, run, () => queueSpeech(synth, utterance(text, synth, opts.slow ? 0.8 : 0.95, opts.lang), run));
 }
 
-export type SpokenPart = { text: string; lang: string; slow?: boolean; pace?: "syllables" | "stretched" };
+export type SpokenPart = { text: string; lang: string; slow?: boolean; pace?: "syllables" | "stretched"; speaker?: "teacher" | "student"; translation?: string; voiceRole?: "conversation" };
 
 /** Very slow reading broken into syllables: "hello" → "hel... lo", "Nice to meet you" → "Nice... to... meet... you". */
 export function syllabify(text: string): string {
@@ -388,7 +390,13 @@ export function speakSequence(parts: SpokenPart[], callbacks: SpeechSequenceCall
         onStart: () => { if (run === speechRun && !stopped) setSpeechActive(true); },
         onProgress: (elapsed) => { if (run === speechRun && !stopped) callbacks.onProgress?.({ elapsed: before + elapsed, duration }); },
         onEnd: () => { if (run === speechRun && !stopped) playAt(index + 1); },
-        onError: () => { if (run === speechRun && !stopped) { stopped = true; stopRecorded = undefined; fallbackStop = speakSequenceNative(parts, callbacks); } },
+        onError: () => {
+          if (run !== speechRun || stopped) return;
+          stopped = true; stopRecorded = undefined; setSpeechActive(false);
+          // A measured studio take must not silently switch voice or use guessed captions.
+          if (parts.some(part => voiceClip([part]))) callbacks.onError?.();
+          else fallbackStop = speakSequenceNative(parts, callbacks);
+        },
       });
       stopRecorded = stopCurrent;
     };

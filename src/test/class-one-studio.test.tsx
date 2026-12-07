@@ -41,7 +41,10 @@ describe("estúdio visual dos dez temas", () => {
 
   it("renderiza o palco vetorial e a legenda em cada um dos 10 temas", () => {
     for (const topic of classOneTopics()) {
-      const block = classOneBlocks(topic.id, "mz")[0]!;
+      const block = classOneBlocks(topic.id, "mz")[0];
+      if (!block) throw new Error("Missing teaching block");
+      const firstCue = classOneStudioCues(block.parts)[0];
+      if (!firstCue) throw new Error("Missing caption timing");
       const { container, unmount } = render(
         <ClassOneStudio
           topicId={topic.id}
@@ -49,7 +52,7 @@ describe("estúdio visual dos dez temas", () => {
           eyebrow={`Tema ${topic.id}`}
           scene={block.scene}
           parts={block.parts}
-          elapsed={1}
+          elapsed={firstCue.start + 0.05}
           duration={20}
           paused={false}
           subtitles

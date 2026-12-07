@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { classOneStudioFrame, studioCaptionWords } from "@/lib/class-one-studio";
 import type { Scene } from "@/lib/class-one-lessons";
 import type { SpokenPart } from "@/lib/speech";
+import { voiceClip } from "@/lib/voice-audio";
 
 export function ClassOneStudio({
   topicId,
@@ -38,9 +39,10 @@ export function ClassOneStudio({
   onToggleProgress: () => void;
 }) {
   const [fallbackElapsed, setFallbackElapsed] = useState(0);
+  const recordedClock = parts.length > 0 && parts.every(part => voiceClip([part]));
   useEffect(() => setFallbackElapsed(0), [parts]);
   useEffect(() => {
-    if (paused || elapsed > 0) return;
+    if (paused || elapsed > 0 || recordedClock) return;
     let frameId = 0;
     let previous = performance.now();
     const tick = (now: number) => {
@@ -51,8 +53,8 @@ export function ClassOneStudio({
     };
     frameId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frameId);
-  }, [paused, elapsed > 0, duration, parts]);
-  const visibleElapsed = elapsed > 0 ? elapsed : fallbackElapsed;
+  }, [paused, elapsed > 0, duration, parts, recordedClock]);
+  const visibleElapsed = recordedClock || elapsed > 0 ? elapsed : fallbackElapsed;
   const frame = classOneStudioFrame(parts, visibleElapsed, duration);
   const cue = frame.cue;
   const speaker = cue?.speaker ?? "teacher";
@@ -72,7 +74,7 @@ export function ClassOneStudio({
           topicId={topicId}
           title={title}
           time={visibleElapsed}
-          localTime={cue ? frame.localTime : 2}
+          localTime={visibleElapsed}
           speaking={!paused && !!cue}
           speaker={speaker}
         />
@@ -87,7 +89,7 @@ export function ClassOneStudio({
             data-testid="class-one-caption"
           >
             {studioCaptionWords(cue, frame.localTime).map((word, index) => (
-              <span key={`${word.text}-${index}`} className="morning-word" data-state={paused ? "spoken" : word.state} data-key={word.key ? "true" : undefined}>
+                <span key={`${word.text}-${index}`} className="morning-word" data-state={word.state} data-key={word.key ? "true" : undefined}>
                 {word.text}{" "}
               </span>
             ))}

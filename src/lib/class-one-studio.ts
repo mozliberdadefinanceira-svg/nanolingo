@@ -1,4 +1,5 @@
 import type { SpokenPart } from "@/lib/speech";
+import { voiceClip, alignDisplayWords, type WordTiming } from "./voice-audio";
 
 export type StudioCaptionPlace = "teacher" | "student";
 export type StudioCue = {
@@ -10,6 +11,7 @@ export type StudioCue = {
   place: StudioCaptionPlace;
   speaker: "teacher" | "student";
   keys: string[];
+  words?: WordTiming[];
 };
 export type StudioFrame = {
   cue: StudioCue | undefined;
@@ -33,8 +35,11 @@ const PORTUGUESE_KEYS = new Set([
 
 /** A stable estimate is useful before metadata arrives; recorded progress replaces it immediately. */
 export const studioPartWeight = (part: SpokenPart) => Math.max(900, part.text.length * 72);
-export const estimateStudioDuration = (parts: SpokenPart[]) =>
-  parts.reduce((total, part) => total + studioPartWeight(part), 0) / 1000;
+export const estimateStudioDuration = (parts: SpokenPart[]) => {
+  const clips = parts.map(part => voiceClip([part]));
+  if (clips.length && clips.every(clip => clip)) return clips.reduce((total, clip) => total + (clip ? clip.end - clip.start : 0), 0);
+  return parts.reduce((total, part) => total + studioPartWeight(part), 0) / 1000;
+};
 
 export type StudioSpeaker = "teacher" | "student";
 const CAPTION_MAX_WORDS = 6;
@@ -76,6 +81,29 @@ function captionKeys(part: SpokenPart, vocabulary: Set<string>) {
 
 /** Divide the real narration clock between spoken parts, then between their short balloons. */
 export function classOneStudioCues(parts: SpokenPart[], duration?: number): StudioCue[] {
+  const clips = parts.map(part => voiceClip([part]));
+  if (clips.length && clips.every(clip => clip && clip.words.length)) {
+    let offset = 0;
+    return parts.flatMap((part, index) => {
+      const clip = clips[index];
+      if (!clip) return [];
+      const words = alignDisplayWords(part.text, clip.words);
+      const speaker = part.speaker ?? "teacher";
+      const english = part.lang.startsWith("en");
+      const keys = captionKeys(part, new Set());
+      const cues: StudioCue[] = [];
+      let position = 0;
+      for (const chunk of captionChunks(part.text)) {
+        const count = chunk.split(/\s+/).length;
+        const group = words.slice(position, position + count).map(word => ({...word, start: word.start + offset, end: word.end + offset}));
+        position += count;
+        const first = group[0]; const last = group.at(-1);
+        if (first && last) cues.push({ index, start: first.start, end: last.end, text: chunk, english, speaker, place: speaker, keys, words: group });
+      }
+      offset += clip.end - clip.start;
+      return cues;
+    });
+  }
   const weights = parts.map(studioPartWeight);
   const totalWeight = weights.reduce((total, weight) => total + weight, 0) || 1;
   const total = Math.max(0.1, duration && duration > 0 ? duration : totalWeight / 1000);
@@ -91,7 +119,7 @@ export function classOneStudioCues(parts: SpokenPart[], duration?: number): Stud
   parts.forEach((part, index) => {
     const span = ((weights[index] ?? 1) / totalWeight) * total;
     const english = part.lang.toLowerCase().startsWith("en");
-    const speaker: StudioSpeaker = english ? (englishCount++ % 2 ? "student" : "teacher") : "teacher";
+    const speaker: StudioSpeaker = part.speaker ?? (english ? (englishCount++ % 2 ? "student" : "teacher") : "teacher");
     const keys = captionKeys(part, vocabulary);
     const chunks = captionChunks(part.text);
     const chunkTotal = chunks.reduce((sum, chunk) => sum + chunk.length, 0) || 1;
@@ -106,18 +134,23 @@ export function classOneStudioCues(parts: SpokenPart[], duration?: number): Stud
 
 export function classOneStudioFrame(parts: SpokenPart[], elapsed: number, duration: number): StudioFrame {
   const cues = classOneStudioCues(parts, duration);
-  const total = cues.at(-1)?.end ?? estimateStudioDuration(parts);
+  const total = duration > 0 ? duration : cues.at(-1)?.end ?? estimateStudioDuration(parts);
   const time = Math.max(0, Math.min(total, elapsed));
-  const cue = cues.find((item) => time >= item.start && time < item.end) ?? (time >= total ? undefined : cues[0]);
+  const timed = cues.some(cue => cue.words);
+  const cue = cues.find((item) => time >= item.start && time < item.end) ?? (timed || time >= total ? undefined : cues[0]);
   return {
     cue,
     localTime: cue ? Math.max(0, time - cue.start) : 0,
     progress: total > 0 ? Math.min(1, time / total) : 0,
-    beat: cue?.index ?? (time >= total ? Math.max(0, parts.length - 1) : 0),
+    beat: cue?.index ?? cues.filter(item => item.start <= time).at(-1)?.index ?? 0,
   };
 }
 
 export function studioCaptionWords(cue: StudioCue, localTime: number) {
+  if (cue.words) return cue.words.map(word => ({
+    text: word.text, key: cue.keys.includes(bare(word.text)),
+    state: cue.start + localTime < word.start ? "pending" : cue.start + localTime < word.end ? "active" : "spoken",
+  } as const));
   const words = cue.text.split(/\s+/).filter(Boolean);
   const weights = words.map((word) => Math.max(2, bare(word).length) + 1);
   const total = weights.reduce((sum, weight) => sum + weight, 0) || 1;

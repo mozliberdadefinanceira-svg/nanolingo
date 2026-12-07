@@ -3,6 +3,7 @@ import { RECORDED_AUDIO, type RecordedClip } from "./recorded-audio";
 import { audioKey, type AudioKeyPart } from "./audio-key";
 import prompts from "./lesson-prompts.json";
 import promptAsset from "@/assets/audio/lesson-prompts.mp3.asset.json";
+import { voiceClip, voiceAudioUrls } from "./voice-audio";
 
 export type { RecordedClip } from "./recorded-audio";
 const extras: Record<string, RecordedClip> = {};
@@ -25,15 +26,19 @@ for (const [key, clip] of Object.entries({ ...RECORDED_AUDIO, ...extras })) {
 
 export function recordedClip(parts: AudioKeyPart[], includeDuringTests = false): RecordedClip | undefined {
   if (!includeDuringTests && legacySpeechTest()) return;
-  return extras[audioKey(parts)] ?? RECORDED_AUDIO[audioKey(parts)] ?? normalized.get(normalizedKey(parts));
+  return voiceClip(parts) ?? extras[audioKey(parts)] ?? RECORDED_AUDIO[audioKey(parts)] ?? normalized.get(normalizedKey(parts));
 }
 
 /** Reuse whole bilingual turns where possible, otherwise compose the longest exact recorded groups. */
 export function recordedSequence(parts: AudioKeyPart[], includeDuringTests = false): RecordedClip[] | undefined {
   const output: RecordedClip[] = [];
   for (let i = 0; i < parts.length;) {
+    const part = parts[i];
+    const replacement = part && (includeDuringTests || !legacySpeechTest()) ? voiceClip([part]) : undefined;
+    if (replacement) { output.push(replacement); i++; continue; }
     let found = false;
     for (let end = parts.length; end > i; end--) {
+      if ((includeDuringTests || !legacySpeechTest()) && parts.slice(i, end).some((part) => voiceClip([part]))) continue;
       const clip = recordedClip(parts.slice(i, end), includeDuringTests);
       if (clip) { output.push(clip); i = end; found = true; break; }
     }
@@ -43,6 +48,7 @@ export function recordedSequence(parts: AudioKeyPart[], includeDuringTests = fal
 }
 
 export const lessonAudioUrls = () => [...new Set([
+  ...voiceAudioUrls(),
   assetUrl(promptAsset.url),
   ...Object.values(RECORDED_AUDIO).filter((clip) => /shared|class1|level-1-/.test(clip.url)).map((clip) => clip.url),
   ...Object.values(RECORDED_AUDIO).map((clip) => clip.url),

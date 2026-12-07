@@ -57,7 +57,7 @@ export function playRecordedClip(clip: RecordedClip, callbacks: RecordedPlayback
   };
   // Include the final syllable and MP3 decoder padding; the generator leaves a larger gap before the next clip.
   const tick = () => {
-    const elapsed = Math.max(0, Math.min(clip.end - clip.start, audio.currentTime - clip.start + 0.08));
+    const elapsed = Math.max(0, Math.min(clip.end - clip.start, audio.currentTime - clip.start));
     callbacks.onProgress?.(elapsed);
     if (audio.currentTime >= clip.end + 0.02) finish();
   };

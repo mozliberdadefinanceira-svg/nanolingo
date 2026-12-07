@@ -62,7 +62,7 @@ describe("recorded-only curriculum", () => {
     }
     vi.stubGlobal("Audio", AudioClip); vi.stubGlobal("speechSynthesis", { speak: native, cancel: vi.fn() });
     speakSequence(threeSpeeds("Hello"), { onEnd: end });
-    await vi.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(1400);
     expect(rates).toEqual([0.85, 0.92, 1]);
     expect(end).toHaveBeenCalledOnce(); expect(native).not.toHaveBeenCalled();
   });

@@ -81,7 +81,7 @@ describe("recorded bilingual lessons", () => {
     const audio = FakeAudio.instances[0]!;
     audio.onloadedmetadata?.(); await Promise.resolve(); audio.onseeked?.();
     audio.currentTime = 2.5; vi.advanceTimersByTime(20);
-    expect(progress).toHaveBeenLastCalledWith(0.58);
+    expect(progress).toHaveBeenLastCalledWith(0.5);
     pauseRecordedPlayback();
     expect(audio.paused).toBe(true);
     expect(end).not.toHaveBeenCalled();

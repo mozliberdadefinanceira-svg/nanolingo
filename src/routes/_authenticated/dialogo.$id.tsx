@@ -70,7 +70,7 @@ function Dialog() {
     setAudioProblem(false);
     const after = handsFree ? relisten : () => {};
     let stopRetry = () => {};
-    const stop = speakSequence([{ text: "Ouve a outra pessoa em inglês.", lang: ptLang }, { text: turn.partner, lang: "en-US" }, { text: handsFree ? "Agora responde em inglês." : "Agora responde em inglês. Toca no microfone ou em Teclado. Se precisares, toca em Sugestões.", lang: ptLang }], {
+    const stop = speakSequence([{ text: "Ouve a outra pessoa em inglês.", lang: ptLang }, { text: turn.partner, lang: "en-US", voiceRole: "conversation" }, { text: handsFree ? "Agora responde em inglês." : "Agora responde em inglês. Toca no microfone ou em Teclado. Se precisares, toca em Sugestões.", lang: ptLang }], {
       onEnd: after,
       onError: () => {
         if (!handsFree) return;
@@ -88,7 +88,7 @@ function Dialog() {
     silences.current = 0; misses.current = 0;
     setLog((l) => (l.at(-1)?.en === turn.partner && l.at(-1)?.who === "them" ? l : [...l, { who: "them", en: turn.partner, pt: turn.partnerPt }]));
     if (guidanceVoiceOn(p) || handsFree) return partnerSpeech();
-    speak(turn.partner);
+    speak(turn.partner, {voiceRole: "conversation"});
     return undefined;
   }, [i, started, auto, mic, typing]);
   // Automatic turn: the mic opens shortly after speech ends and results are judged without a tap.
@@ -195,7 +195,7 @@ function Dialog() {
           <div key={k} className={`max-w-[85%] rounded-3xl p-4 ${l.who === "them" ? "self-start bg-card border border-border" : "self-end bg-primary text-primary-foreground"}`}>
             <div className="flex items-start gap-2">
               <p className="flex-1 font-display text-lg font-bold">{l.en}</p>
-              {l.who === "them" && <button aria-label="Ouvir" onClick={() => speak(l.en)}><Volume2 className="h-5 w-5 text-primary" /></button>}
+              {l.who === "them" && <button aria-label="Ouvir" onClick={() => speak(l.en, {voiceRole: "conversation"})}><Volume2 className="h-5 w-5 text-primary" /></button>}
             </div>
             <p className="break-words text-sm font-semibold" aria-label="Como se lê">🗣️ {pronunciationGuide(l.en)}</p>
             {l.pt && <p className={`text-sm ${l.who === "them" ? "text-muted-foreground" : "opacity-80"}`}>{l.pt}</p>}

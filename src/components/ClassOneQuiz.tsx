@@ -271,10 +271,13 @@ function ClassOneRefresher({ wordId, locale, onDone }: { wordId: string; locale:
   const [subtitles, setSubtitles] = useState(true);
   const [showProgress, setShowProgress] = useState(true);
   const [replay, setReplay] = useState(0);
+  const [audioProblem, setAudioProblem] = useState(false);
   useEffect(() => {
     if (!block) { onDone(); return; }
+    setAudioProblem(false);
+    setPaused(false);
     setNarration({ elapsed: 0, duration: estimateStudioDuration(block.parts) });
-    const stop = speakSequence(block.parts, { onEnd: onDone, onError: onDone, onProgress: setNarration });
+    const stop = speakSequence(block.parts, { onEnd: onDone, onError: () => { setAudioProblem(true); setPaused(true); }, onProgress: setNarration });
     return () => stop();
   }, [wordId, replay]);
   if (!block || !owner) return null;
@@ -299,6 +302,7 @@ function ClassOneRefresher({ wordId, locale, onDone }: { wordId: string; locale:
         onToggleSubtitles={() => setSubtitles((v) => !v)}
         onToggleProgress={() => setShowProgress((v) => !v)}
       />
+      {audioProblem && <Button variant="secondary" onClick={() => setReplay(v => v + 1)}><Volume2 />Tentar ouvir de novo</Button>}
       <Button type="button" variant="ghost" size="sm" onClick={onDone}>Voltar aos exercícios</Button>
     </section>
   );

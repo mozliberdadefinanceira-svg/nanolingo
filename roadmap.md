@@ -226,3 +226,9 @@
 - [x] Acrescentar truques de memória ilustrados e orientação de pronúncia americana a todas as expressões e ao artigo a, sem mudar o currículo nem os acessos.
 - [x] Inserir repetição de 5/7 segundos sem microfone, com tic-tac e sinal neutro; conservar pausa, replay e modo offline.
 - [x] 530 testes passaram (um teste do pacote de voz continua suspenso); testes finais dos controlos passaram. Conta autenticada verificou relógio, pausa/replay, passagem à prática e resposta correta com rede desligada, sem erros/overflow em celular e computador. Áudio simulado: qualidade auditiva/reconhecimento físico não verificados; gravações novas excluídas do pedido e deploy Cloudflare ainda necessário.
+
+## Plano de vozes e sincronização
+- [x] Gravar Ava no ensino da 1ª Classe (português -22%, inglês normal), Francisca nos elogios/feedback fora do ensino e preservar Jenny nas falas de parceiros de conversa.
+- [x] Alinhar legendas aos tempos reais de cada palavra, cenas ao relógio da gravação e tradução à expressão falada; pausa/replay/offline preservados.
+- [x] Completar 56 falas de aprendizagem antes ausentes, 30 versões das orientações pendentes e 6 versões de orientações adicionais de missão/reconhecimento. Restantes classes conservam as gravações existentes; migração geral delas para Ava não foi feita nesta etapa da 1ª Classe.
+- [x] 1.130 trechos em 25 coleções, aproximadamente 51 MB com suplementos; 538 testes passaram, nenhum intervalo de legenda inválido. Conta autenticada reproduziu Ava real, pausa/replay, tradução de Hello, áudio em cache offline e missão concluída sem síntese do navegador. Qualidade auditiva em telefone físico não verificada; novo deploy Cloudflare necessário.

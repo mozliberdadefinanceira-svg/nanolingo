@@ -97,7 +97,7 @@ describe("1ª Classe — sala de aula completa", () => {
     expect(applyAnswer(undefined, true, false, "2026-12-06").due).toBe("2026-12-07");
   });
 
-  it.skip("has an offline recording for every opening, teaching block and generic prompt (aguarda o pacote de voz)", () => {
+  it("has an offline recording for every opening, teaching block and generic prompt", () => {
     for (const topic of classOneTopics())
       for (const locale of ["mz", "br"] as const) {
         for (const returning of [false, true]) {

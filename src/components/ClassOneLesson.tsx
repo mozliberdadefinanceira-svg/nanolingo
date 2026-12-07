@@ -3,7 +3,7 @@ import { BookOpen, Check, Mic, Volume2 } from "lucide-react";
 import { ClassOneStudio } from "@/components/ClassOneStudio";
 import { ClassOneRepetition } from "@/components/ClassOneRepetition";
 import { unlockRepetitionClock } from "@/lib/repetition-clock";
-import { estimateStudioDuration } from "@/lib/class-one-studio";
+import { classOneStudioFrame, estimateStudioDuration } from "@/lib/class-one-studio";
 import {
   ClassOneQuiz,
   classOnePracticeMatches,
@@ -94,13 +94,17 @@ export function ClassOneLesson({
       : block.parts,
     [block, blockIndex, recoverySources, lang],
   );
-  const studioParts = phase === "opening" ? openingParts : phase === "teach" ? teachingParts : [];
+  const currentCue = phase === "teach" ? classOneStudioFrame(teachingParts, narration.elapsed, narration.duration).cue : undefined;
+  const currentPart = currentCue ? teachingParts[currentCue.index] : undefined;
+  const visibleReference = phase === "repeat" && block?.repeat ? { en: block.repeat.expression, pt: block.repeat.translation }
+    : currentPart?.lang.startsWith("en") && currentPart.translation ? { en: currentPart.text, pt: currentPart.translation } : undefined;
 
   const afterSpoken = (next: () => void) => ({
     onEnd: next,
     onError: () => {
       setAudioProblem(true);
-      next();
+      if (phase === "opening" || phase === "teach" || phase === "recoveryIntro") setPaused(true);
+      else next();
     },
   });
 
@@ -370,11 +374,11 @@ export function ClassOneLesson({
           {phase === "repeat" && block.repeat && (
             <ClassOneRepetition key={`${block.id}-${replay}`} seconds={block.repeat.seconds} paused={paused} onEnd={advanceTeaching} />
           )}
-          {block.example && (
+          {visibleReference && (
             <div className="studio-reference">
-              <strong>{block.example.en}</strong>
-              <p>{block.example.pt}</p>
-              <small aria-label="Como se lê">🗣️ {block.repeat?.reading ?? pronunciationGuide(block.example.en)}</small>
+              <strong>{visibleReference.en}</strong>
+              <p>{visibleReference.pt}</p>
+              <small aria-label="Como se lê">🗣️ {block.repeat?.reading ?? pronunciationGuide(visibleReference.en)}</small>
             </div>
           )}
           <details className="studio-transcript">

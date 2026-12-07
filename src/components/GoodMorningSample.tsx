@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
+  Captions,
+  CaptionsOff,
   Check,
   LoaderCircle,
   Pause,
@@ -13,7 +15,12 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GoodMorningBoard } from "@/components/GoodMorningBoard";
-import { loadMorningAudio, morningFrame, MORNING_DURATION } from "@/lib/good-morning-sample";
+import {
+  captionWords,
+  loadMorningAudio,
+  morningFrame,
+  MORNING_DURATION,
+} from "@/lib/good-morning-sample";
 
 const stamp = (time: number) => `0:${Math.floor(time).toString().padStart(2, "0")}`;
 
@@ -25,6 +32,7 @@ export function GoodMorningSample() {
   const [started, setStarted] = useState(false);
   const [saved, setSaved] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [subtitles, setSubtitles] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [reduced, setReduced] = useState(false);
@@ -138,6 +146,28 @@ export function GoodMorningSample() {
           </div>
           <div className="morning-stage" data-playing={playing} data-time={time.toFixed(2)}>
             <GoodMorningBoard time={time} poster={!started} reduced={reduced} />
+            <div className="morning-vignette" aria-hidden="true" />
+            {subtitles && started && frame.caption && (
+              <p
+                key={frame.caption.start}
+                className="morning-caption"
+                data-place={frame.caption.place}
+                data-english={frame.caption.english ? "true" : undefined}
+                aria-live="off"
+              >
+                {captionWords(frame.caption, time).map((word, i) => (
+                  <span
+                    key={i}
+                    style={{ marginInline: "0.14em" }}
+                    className="morning-word"
+                    data-state={word.state}
+                    data-key={word.key ? "true" : undefined}
+                  >
+                    {word.text}
+                  </span>
+                ))}
+              </p>
+            )}
             {!started && (
               <div className="morning-start">
                 <Button
@@ -151,13 +181,6 @@ export function GoodMorningSample() {
                 </Button>
               </div>
             )}
-          </div>
-          <div
-            className={`morning-caption ${frame.caption?.english ? "morning-caption-english" : ""}`}
-            role="status"
-            aria-live="off"
-          >
-            {started ? (frame.caption?.text ?? "\u00a0") : "Bom dia."}
           </div>
           <div className="morning-controls">
             <Button
@@ -196,6 +219,16 @@ export function GoodMorningSample() {
             <span className="morning-time">
               {stamp(time)} <span>/ {stamp(MORNING_DURATION)}</span>
             </span>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-pressed={subtitles}
+              aria-label={subtitles ? "Desligar legenda" : "Ligar legenda"}
+              title={subtitles ? "Desligar legenda" : "Ligar legenda"}
+              onClick={() => setSubtitles(!subtitles)}
+            >
+              {subtitles ? <Captions /> : <CaptionsOff />}
+            </Button>
             <Button
               variant="ghost"
               size="icon"

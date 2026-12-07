@@ -1,5 +1,7 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import {
+  captionWords,
+  MORNING_CAPTIONS,
   drawProgress,
   morningFrame,
   loadMorningAudio,
@@ -37,5 +39,13 @@ describe("isolated whiteboard sample", () => {
     vi.stubGlobal("caches", { open: async () => ({ match: async () => undefined }) });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
     await expect(loadMorningAudio()).rejects.toThrow("Não foi possível carregar a voz");
+  });
+  it("highlights caption words in spoken order and marks key words", () => {
+    const cue = MORNING_CAPTIONS[3]!;
+    const early = captionWords(cue, cue.start + 0.1);
+    expect(early.map((w) => w.state)).toEqual(["active", "pending"]);
+    expect(captionWords(cue, cue.end).every((w) => w.state === "spoken")).toBe(true);
+    expect(early.every((w) => w.key)).toBe(true);
+    expect(captionWords(MORNING_CAPTIONS[0]!, 1).filter((w) => w.key).map((w) => w.text)).toEqual(["inglês."]);
   });
 });

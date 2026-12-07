@@ -133,6 +133,10 @@ export function GoodMorningBoard({
     setPen(next);
   }, [t, poster, reduced]);
   const studentWave = !reduced && frame.speaker === "student" ? Math.sin(t * 11) * 12 : 0;
+  const blink = !reduced && t % 3.7 < 0.13 ? 0.2 : 1;
+  const bob = reduced ? 0 : Math.sin(t * 2.2) * 1.6;
+  const praise = drawProgress(t, 16.4, 0.8);
+  const zoom = reduced ? 1 : 1 + 0.06 * frame.greeting * (1 - drawProgress(t, 15.5, 1.5));
   const teacherWave = !reduced && frame.speaker === "teacher" ? Math.sin(t * 11) * 12 : 0;
   return (
     <svg
@@ -143,19 +147,55 @@ export function GoodMorningBoard({
       className="morning-board"
     >
       <defs>
+        <linearGradient id="gm-dawn" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="var(--morning-dawn-top)" />
+          <stop offset="1" stopColor="var(--morning-dawn-low)" />
+        </linearGradient>
+        <linearGradient id="gm-day" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="var(--morning-day-top)" />
+          <stop offset="0.75" stopColor="var(--morning-day-low)" />
+          <stop offset="1" stopColor="var(--morning-horizon)" />
+        </linearGradient>
+        <radialGradient id="gm-glow">
+          <stop offset="0" stopColor="var(--morning-sun)" stopOpacity="0.75" />
+          <stop offset="1" stopColor="var(--morning-sun)" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="gm-hill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="var(--morning-hill)" />
+          <stop offset="1" stopColor="var(--morning-grass)" />
+        </linearGradient>
         <clipPath id="morning-sky">
           <rect x="60" y="125" width="840" height="312" rx="16" />
         </clipPath>
       </defs>
+      <g className="morning-camera" transform={`translate(560 300) scale(${zoom}) translate(-560 -300)`}>
       <g clipPath="url(#morning-sky)">
-        <rect
-          className="morning-sky"
-          x="60"
-          y="125"
-          width="840"
-          height="312"
-          opacity={frame.sunrise * 0.65}
-        />
+        <rect x="60" y="125" width="840" height="312" fill="url(#gm-dawn)" opacity={drawProgress(t, 0.2, 1.2) * (1 - frame.sunrise)} />
+        <rect x="60" y="125" width="840" height="312" fill="url(#gm-day)" opacity={frame.sunrise} />
+        <circle cx="776" cy={197 + (reduced ? 0 : (1 - frame.sunrise) * 65)} r={150 + frame.sunrise * 40} fill="url(#gm-glow)" opacity={frame.sunrise} />
+        {[0, 1, 2].map((i) => (
+          <g
+            key={i}
+            className="morning-cloud"
+            opacity={drawProgress(t, 1 + i * 0.6, 1.2) * 0.9}
+            transform={`translate(${(reduced ? 0 : (t * (6 + i * 3)) % 120) + [140, 470, 560][i]!} ${[160, 150, 205][i]!}) scale(${[1, 0.7, 0.55][i]!})`}
+          >
+            <path d="M0 30 Q2 8 26 12 Q36 -6 60 4 Q84 -4 92 18 Q114 18 112 34 Q112 44 98 44 H12 Q-2 44 0 30 Z" />
+          </g>
+        ))}
+        <path className="morning-hill" d="M60 437 V372 Q170 330 300 368 Q430 404 560 356 Q720 300 900 362 V437 Z" opacity={drawProgress(t, 9.2, 1.2) * 0.9} />
+        {[0, 1].map((i) => {
+          const p = drawProgress(t, 9.6 + i * 0.4, 6);
+          return (
+            <path
+              key={`bird-${i}`}
+              className="morning-bird"
+              opacity={p > 0 && p < 1 ? 1 : 0}
+              transform={`translate(${520 + p * 300 + i * 30} ${170 - p * 40 + i * 14})`}
+              d={Math.sin(t * 9 + i) > 0 ? "M0 0 Q7 -8 14 0 Q21 -8 28 0" : "M0 0 Q7 5 14 0 Q21 5 28 0"}
+            />
+          );
+        })}
         <g transform={`translate(0 ${reduced ? 0 : (1 - frame.sunrise) * 65})`}>
           <circle className="morning-sun-fill" cx="776" cy="197" r="39" opacity={frame.sunrise} />
           {STROKES.filter((s) => s.kind === "sun").map((s) => (
@@ -181,7 +221,7 @@ export function GoodMorningBoard({
           ESCOLA
         </text>
       </g>
-      <g className="morning-student">
+      <g className="morning-student" transform={`translate(0 ${frame.speaker === "student" ? bob * 2 - 3 : bob})`}>
         <path
           className="morning-skin"
           d="M448 328 C421 328 421 276 448 276 C479 276 479 328 448 328"
@@ -196,8 +236,9 @@ export function GoodMorningBoard({
           <DrawnStroke key={s.start} stroke={s} time={t} reduced={reduced} />
         ))}
         <g opacity={drawProgress(t, 5.4, 0.3)}>
-          <circle className="morning-ink-fill" cx="440" cy="297" r="2.5" />
-          <circle className="morning-ink-fill" cx="458" cy="297" r="2.5" />
+          <ellipse className="morning-ink-fill" cx="440" cy="297" rx="2.5" ry={2.5 * blink} />
+          <ellipse className="morning-ink-fill" cx="458" cy="297" rx="2.5" ry={2.5 * blink} />
+          <circle className="morning-cheek" cx="434" cy="306" r="4" /><circle className="morning-cheek" cx="464" cy="306" r="4" />
           <path
             className="morning-stroke"
             d={
@@ -214,7 +255,7 @@ export function GoodMorningBoard({
           </g>
         </g>
       </g>
-      <g className="morning-teacher">
+      <g className="morning-teacher" transform={`translate(0 ${frame.speaker === "teacher" ? -bob * 2 - 3 : -bob})`}>
         <path
           className="morning-skin"
           d="M651 288 C617 288 617 230 651 230 C683 230 683 288 651 288"
@@ -229,8 +270,9 @@ export function GoodMorningBoard({
           <DrawnStroke key={s.start} stroke={s} time={t} reduced={reduced} />
         ))}
         <g opacity={drawProgress(t, 7.5, 0.3)}>
-          <circle className="morning-ink-fill" cx="640" cy="255" r="2.5" />
-          <circle className="morning-ink-fill" cx="658" cy="255" r="2.5" />
+          <ellipse className="morning-ink-fill" cx="640" cy="255" rx="2.5" ry={2.5 * blink} />
+          <ellipse className="morning-ink-fill" cx="658" cy="255" rx="2.5" ry={2.5 * blink} />
+          <circle className="morning-cheek" cx="634" cy="264" r="4" /><circle className="morning-cheek" cx="664" cy="264" r="4" />
           <path
             className="morning-stroke"
             d={
@@ -273,6 +315,23 @@ export function GoodMorningBoard({
         <text x="805" y="397" className="morning-school-label">
           Bom dia!
         </text>
+      </g>
+      {praise > 0 &&
+        [
+          [742, 320],
+          [850, 330],
+          [760, 410],
+          [868, 404],
+          [805, 300],
+        ].map(([x, y], i) => (
+          <path
+            key={`spark-${i}`}
+            className="morning-spark"
+            transform={`translate(${x} ${y}) scale(${praise * (0.8 + (i % 3) * 0.2)}) rotate(${reduced ? 0 : t * 40 + i * 30})`}
+            opacity={1 - drawProgress(t, 18.5, 1.2)}
+            d="M0 -10 L2.5 -2.5 L10 0 L2.5 2.5 L0 10 L-2.5 2.5 L-10 0 L-2.5 -2.5 Z"
+          />
+        ))}
       </g>
       {pen && (
         <g

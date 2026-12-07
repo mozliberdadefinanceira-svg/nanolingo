@@ -5,15 +5,28 @@ import type { RecordedClip } from "./recorded-audio";
 export type RecordedPlayback = {
   rate?: number;
   onStart?: () => void;
+  onProgress?: (elapsed: number) => void;
   onEnd?: () => void;
   onError?: () => void;
 };
+
+let activeAudio: HTMLAudioElement | undefined;
+/** Shared classroom controls pause the current recording without restarting or changing the voice. */
+export function pauseRecordedPlayback() {
+  activeAudio?.pause();
+}
+export function resumeRecordedPlayback() {
+  const audio = activeAudio;
+  if (!audio?.paused) return;
+  void audio.play().catch(() => { /* The original playback error handler reports real failures. */ });
+}
 
 /** Play one exact range of an MP3 sprite. The range contains the whole bilingual turn, so no language switch can stall it. */
 export function playRecordedClip(clip: RecordedClip, callbacks: RecordedPlayback = {}): () => void {
   if (typeof Audio === "undefined") { callbacks.onError?.(); return () => {}; }
   const fromCache = typeof caches !== "undefined";
   const audio = fromCache ? new Audio() : new Audio(clip.url);
+  activeAudio = audio;
   let localUrl: string | undefined;
   audio.preload = "auto";
   const playbackRate = (callbacks.rate ?? 1) * paceFactor();
@@ -33,15 +46,21 @@ export function playRecordedClip(clip: RecordedClip, callbacks: RecordedPlayback
   const finish = () => {
     if (stopped) return;
     stopped = true; clear(); audio.pause();
+    if (activeAudio === audio) activeAudio = undefined;
     callbacks.onEnd?.();
   };
   const fail = () => {
     if (stopped) return;
     stopped = true; clear(); audio.pause();
+    if (activeAudio === audio) activeAudio = undefined;
     callbacks.onError?.();
   };
   // Include the final syllable and MP3 decoder padding; the generator leaves a larger gap before the next clip.
-  const tick = () => { if (audio.currentTime >= clip.end + 0.02) finish(); };
+  const tick = () => {
+    const elapsed = Math.max(0, Math.min(clip.end - clip.start, audio.currentTime - clip.start + 0.08));
+    callbacks.onProgress?.(elapsed);
+    if (audio.currentTime >= clip.end + 0.02) finish();
+  };
   const startWatchdog = () => {
     clearTimeout(watchdog);
     watchdog = setTimeout(() => { if (!started) fail(); }, 8000);
@@ -88,7 +107,9 @@ export function playRecordedClip(clip: RecordedClip, callbacks: RecordedPlayback
     if (stopped) return;
     started = true; clearTimeout(watchdog); removeGestureListeners(); removeGestureListeners = () => {};
     callbacks.onStart?.();
+    clearInterval(timer);
     timer = setInterval(tick, 20);
+    tick();
   };
   audio.onended = finish;
   audio.onerror = fail;
@@ -103,5 +124,6 @@ export function playRecordedClip(clip: RecordedClip, callbacks: RecordedPlayback
     if (stopped) return;
     stopped = true; clear(); audio.onloadedmetadata = null; audio.onplaying = null;
     audio.onended = null; audio.onerror = null; audio.onseeked = null; audio.pause();
+    if (activeAudio === audio) activeAudio = undefined;
   };
 }

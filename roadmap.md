@@ -215,3 +215,9 @@
 - [x] Exigir aprovação para abrir o próximo tema, recuperar apenas os erros e agendar revisão curta noutro dia.
 - [x] Validar 512 testes, recuperação completa e primeira aula/revisão no navegador móvel.
 - [ ] Concluir e publicar o pacote offline das novas narrações; interrompido com os créditos do workspace esgotados.
+
+## Estúdio visual dos 10 temas da 1ª Classe
+- [x] Aplicar a legenda profissional palavra a palavra, com destaques, posições por cena e botão ligar/desligar.
+- [x] Criar cenários vetoriais leves, desenho com mão/caneta, personagens reativos e transições para todos os temas.
+- [x] Manter abertura, explicação, prática, provinha, recuperação, revisão e microfone inalterados; não alterar vozes.
+- [x] Testar sincronização, controlos, percurso completo e apresentação móvel/desktop; 523 testes passaram, sem overflow ou erros de página.

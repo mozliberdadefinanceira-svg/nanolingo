@@ -156,7 +156,7 @@ export function ClassOneQuiz({
       </div>
 
       {question.kind === "scene" && question.scene ? (
-        <ClassOneScene scene={question.scene} large />
+        <ClassOneScene scene={question.scene} sourceId={question.sourceId} large />
       ) : (
         <button
           type="button"

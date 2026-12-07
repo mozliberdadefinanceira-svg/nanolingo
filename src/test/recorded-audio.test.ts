@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ALL_WORDS, LEVELS, ptOf, type Locale } from "@/lib/content";
 import { lessonInstruction } from "@/lib/guidance";
 import { recordedClip, recordedSequence, RECORDED_AUDIO } from "@/lib/recorded-audio";
-import { playRecordedClip } from "@/lib/recorded-player";
+import { pauseRecordedPlayback, playRecordedClip, resumeRecordedPlayback } from "@/lib/recorded-player";
 import { speak, speakGuided, speakSequence } from "@/lib/speech";
 import { audioKey } from "@/lib/audio-key";
 import { greetingText } from "@/lib/greeting";
@@ -73,6 +73,23 @@ describe("recorded bilingual lessons", () => {
     vi.advanceTimersByTime(20);
     expect(end).toHaveBeenCalledOnce();
     expect(audio.pause).toHaveBeenCalled();
+  });
+
+  it("pauses and resumes the same recording without completing or restarting it", async () => {
+    const end = vi.fn(); const progress = vi.fn();
+    playRecordedClip({ url: "/lesson.mp3", start: 2, end: 4 }, { onEnd: end, onProgress: progress });
+    const audio = FakeAudio.instances[0]!;
+    audio.onloadedmetadata?.(); await Promise.resolve(); audio.onseeked?.();
+    audio.currentTime = 2.5; vi.advanceTimersByTime(20);
+    expect(progress).toHaveBeenLastCalledWith(0.58);
+    pauseRecordedPlayback();
+    expect(audio.paused).toBe(true);
+    expect(end).not.toHaveBeenCalled();
+    resumeRecordedPlayback(); await Promise.resolve();
+    expect(audio.paused).toBe(false);
+    expect(audio.play).toHaveBeenCalledTimes(2);
+    audio.currentTime = 4.03; vi.advanceTimersByTime(20);
+    expect(end).toHaveBeenCalledOnce();
   });
 
   it("stops without completing when the learner leaves the screen", async () => {

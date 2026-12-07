@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Check, Mic, RotateCcw, Volume2 } from "lucide-react";
+import { BookOpen, Check, Mic, Volume2 } from "lucide-react";
+import { ClassOneStudio } from "@/components/ClassOneStudio";
+import { estimateStudioDuration } from "@/lib/class-one-studio";
 import {
   ClassOneQuiz,
   classOnePracticeMatches,
   type ClassOneQuizResult,
 } from "@/components/ClassOneQuiz";
-import { ClassOneScene } from "@/components/ClassOneScene";
 import { Mentor } from "@/components/Mentor";
 import { MicButton } from "@/components/Session";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,6 @@ import {
   CLASS_ONE_GENERIC,
   CLASS_ONE_QUIZ_TOTAL,
   classOneBlocks,
-  classOneConversation,
   classOneOpeningParts,
   classOneQuiz,
   classOneQuizPassed,
@@ -23,7 +23,7 @@ import { ptOf, type Locale, type Topic, type Word } from "@/lib/content";
 import { recordAnswer } from "@/lib/progress";
 import { pronunciationGuide } from "@/lib/pronunciation";
 import { enAnswers } from "@/lib/content";
-import { speak, speakSequence, speechLang, type SpokenPart } from "@/lib/speech";
+import { pauseSpeech, resumeSpeech, speak, speakSequence, speechLang, type SpokenPart } from "@/lib/speech";
 import { unlockHandsFree } from "@/lib/handsfree";
 
 export type ClassOneLessonResult = {
@@ -58,6 +58,10 @@ export function ClassOneLesson({
   const [audioProblem, setAudioProblem] = useState(false);
   const [replay, setReplay] = useState(0);
   const [cycle, setCycle] = useState(0);
+  const [narration, setNarration] = useState({ elapsed: 0, duration: 0 });
+  const [paused, setPaused] = useState(false);
+  const [subtitles, setSubtitles] = useState(true);
+  const [showProgress, setShowProgress] = useState(true);
   const completed = useRef(false);
   const feedbackTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const passedScore = useRef(0);
@@ -68,8 +72,18 @@ export function ClassOneLesson({
   const block = blocks[blockIndex] as TeacherBlock | undefined;
   const word = practiceWords[practiceIndex];
   const questions = useMemo(() => classOneQuiz(topic.id, locale), [topic.id, locale]);
-  const conversation = classOneConversation(topic.id);
   const lang = speechLang("pt", locale);
+  const openingParts = useMemo(
+    () => classOneOpeningParts(topic.id, locale, returning),
+    [topic.id, locale, returning],
+  );
+  const teachingParts = useMemo(
+    () => !block ? [] : blockIndex === 0 && !recoverySources
+      ? [{ text: CLASS_ONE_GENERIC.teachingStart, lang }, ...block.parts]
+      : block.parts,
+    [block, blockIndex, recoverySources, lang],
+  );
+  const studioParts = phase === "opening" ? openingParts : phase === "teach" ? teachingParts : [];
 
   const afterSpoken = (next: () => void) => ({
     onEnd: next,
@@ -82,17 +96,15 @@ export function ClassOneLesson({
   useEffect(() => {
     if (!started || phase === "quiz" || phase === "complete") return;
     setAudioProblem(false);
+    setPaused(false);
     let parts: SpokenPart[] = [];
     let next = () => {};
     if (phase === "opening") {
-      parts = classOneOpeningParts(topic.id, locale, returning);
+      parts = openingParts;
       next = () => setPhase("teach");
     } else if (phase === "teach") {
       if (!block) return;
-      parts =
-        blockIndex === 0 && !recoverySources
-          ? [{ text: CLASS_ONE_GENERIC.teachingStart, lang }, ...block.parts]
-          : block.parts;
+      parts = teachingParts;
       next = () => {
         if (blockIndex + 1 < blocks.length) setBlockIndex((value) => value + 1);
         else {
@@ -117,7 +129,11 @@ export function ClassOneLesson({
       parts = [{ text: CLASS_ONE_GENERIC.failed, lang }];
       next = () => setPhase("teach");
     }
-    const stop = speakSequence(parts, afterSpoken(next));
+    setNarration({ elapsed: 0, duration: estimateStudioDuration(parts) });
+    const stop = speakSequence(parts, {
+      ...afterSpoken(next),
+      onProgress: setNarration,
+    });
     return () => stop();
   }, [
     started,
@@ -159,6 +175,20 @@ export function ClassOneLesson({
   const start = () => {
     unlockHandsFree(false);
     setStarted(true);
+  };
+  const togglePause = () => {
+    if (paused) resumeSpeech();
+    else pauseSpeech();
+    setPaused((value) => !value);
+  };
+  const studioControls = {
+    paused,
+    subtitles,
+    showProgress,
+    onTogglePause: togglePause,
+    onReplay: () => setReplay((value) => value + 1),
+    onToggleSubtitles: () => setSubtitles((value) => !value),
+    onToggleProgress: () => setShowProgress((value) => !value),
   };
 
   const answerPractice = (alternatives: string[]) => {
@@ -242,17 +272,6 @@ export function ClassOneLesson({
         <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-extrabold text-primary">
           {phaseLabel}
         </span>
-        {(phase === "teach" || phase === "opening") && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setReplay((value) => value + 1)}
-          >
-            <RotateCcw className="h-4 w-4" />
-            Ouvir de novo
-          </Button>
-        )}
       </div>
 
       {!started ? (
@@ -281,11 +300,18 @@ export function ClassOneLesson({
           </Button>
         </div>
       ) : phase === "opening" ? (
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto text-center">
-          <h2 className="font-display text-2xl font-extrabold">
-            Tema {topic.id.split(".")[1]} · {topic.title}
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-3">
+          <ClassOneStudio
+            topicId={topic.id}
+            title={topic.title}
+            eyebrow={`1ª CLASSE / TEMA ${topic.id.split(".")[1]} · APRESENTAÇÃO`}
+            scene={blocks[0]?.scene ?? { icons: [topic.emoji] }}
+            parts={openingParts}
+            elapsed={narration.elapsed}
+            duration={narration.duration}
+            {...studioControls}
+          />
+          <p className="mt-3 text-center text-xs font-semibold text-muted-foreground">
             Ouve a apresentação e vê tudo o que vais aprender.
           </p>
           <ExpressionOverview topic={topic} locale={locale} />
@@ -293,48 +319,37 @@ export function ClassOneLesson({
         </div>
       ) : phase === "teach" && block ? (
         <div
-          className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-3"
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-3"
           data-current-block={block.id}
         >
-          <ClassOneScene scene={block.scene} />
-          <div className="text-center">
-            <p className="text-xs font-extrabold uppercase tracking-wide text-primary">
-              {recoverySources
-                ? "Explicação de recuperação"
-                : `Explicação ${Math.min(blockIndex + 1, blocks.length)} de ${blocks.length}`}
-            </p>
-            <h2 className="mt-1 break-words font-display text-3xl font-extrabold text-primary">
-              {block.title}
-            </h2>
-          </div>
+          <ClassOneStudio
+            topicId={topic.id}
+            title={block.title}
+            eyebrow={recoverySources
+              ? "EXPLICAÇÃO DE RECUPERAÇÃO"
+              : `EXPLICAÇÃO ${Math.min(blockIndex + 1, blocks.length)} DE ${blocks.length}`}
+            scene={block.scene}
+            parts={teachingParts}
+            elapsed={narration.elapsed}
+            duration={narration.duration}
+            {...studioControls}
+          />
           {block.example && (
-            <div className="rounded-2xl border-2 border-primary/20 bg-card p-4 text-center">
-              <p className="font-display text-xl font-bold">{block.example.en}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{block.example.pt}</p>
+            <div className="studio-reference">
+              <strong>{block.example.en}</strong>
+              <p>{block.example.pt}</p>
+              <small aria-label="Como se lê">🗣️ {pronunciationGuide(block.example.en)}</small>
             </div>
           )}
-          {block.id.startsWith("conversation-") ? (
-            <div className="space-y-2">
-              {conversation.map((item) => (
-                <div key={`${item.en}-${item.why}`} className="rounded-2xl bg-muted p-3 text-left">
-                  <p className="font-display font-bold text-primary">{item.en}</p>
-                  <p className="text-sm font-semibold">{item.pt}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{item.why}</p>
-                </div>
+          <details className="studio-transcript">
+            <summary>Ler a explicação completa</summary>
+            <div>
+              {block.parts.map((part, index) => (
+                <p key={`${part.text}-${index}`}>{part.text}</p>
               ))}
             </div>
-          ) : (
-            <div className="rounded-2xl bg-muted p-4 text-sm leading-relaxed" aria-live="polite">
-              {block.parts
-                .filter((part) => part.lang.startsWith("pt"))
-                .map((part, index) => (
-                  <p key={`${part.text}-${index}`} className="mb-2 last:mb-0">
-                    {part.text}
-                  </p>
-                ))}
-            </div>
-          )}
-          <div className="mt-auto flex items-center justify-center gap-2 text-sm font-semibold text-muted-foreground">
+          </details>
+          <div className="mt-2 flex items-center justify-center gap-2 text-xs font-semibold text-muted-foreground">
             <BookOpen className="h-4 w-4" />
             Só ouve e presta atenção. A prática vem depois.
           </div>
@@ -444,9 +459,10 @@ function ExpressionOverview({ topic, locale }: { topic: Topic; locale: Locale })
   return (
     <div className="mt-4 grid gap-2 text-left sm:grid-cols-2">
       {topic.words.map((word) => (
-        <div key={word.id} className="rounded-2xl border border-primary/20 bg-card px-4 py-3">
+        <div key={word.id} className="class-one-overview rounded-2xl border px-4 py-3">
           <p className="font-display text-lg font-extrabold text-primary">{word.en}</p>
-          <p className="text-sm font-semibold">{ptOf(word, locale)}</p>
+          <small aria-label="Como se lê">🗣️ {pronunciationGuide(word.en)}</small>
+          <p className="mt-1 text-sm font-semibold">{ptOf(word, locale)}</p>
         </div>
       ))}
     </div>

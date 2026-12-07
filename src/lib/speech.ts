@@ -4,7 +4,7 @@ import { acquireMicrophone } from "./microphone";
 import { recordedClip, recordedSequence, legacySpeechTest, type RecordedClip } from "./audio-catalog";
 /** A missing or broken recording must never leave a word silent: outside tests the device voice is the last resort. */
 const synthAllowed = () => import.meta.env.MODE !== "test" || legacySpeechTest();
-import { playRecordedClip } from "./recorded-player";
+import { pauseRecordedPlayback, playRecordedClip, resumeRecordedPlayback } from "./recorded-player";
 
 export function normalize(s: string, opts: { ignoreArticles?: boolean } = {}) {
   const normalized = s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -315,6 +315,26 @@ export function speakThreeSpeeds(text: string, callbacks: { onEnd?: () => void; 
   return speakSequence(threeSpeeds(text), callbacks);
 }
 export const speechRevision = () => speechRun;
+export type SpeechProgress = { elapsed: number; duration: number };
+export type SpeechSequenceCallbacks = {
+  onProgress?: (progress: SpeechProgress) => void;
+  onEnd?: () => void;
+  onError?: () => void;
+};
+
+/** Classroom transport controls: pause/resume the active recording or native fallback, never change its voice. */
+export function pauseSpeech() {
+  pauseRecordedPlayback();
+  const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
+  if (synth?.speaking) synth.pause();
+  setSpeechActive(false);
+}
+export function resumeSpeech() {
+  resumeRecordedPlayback();
+  const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
+  if (synth?.paused) synth.resume();
+  setSpeechActive(true);
+}
 
 export function cancelSpeech() {
   newSpeechRun();
@@ -324,7 +344,7 @@ export function cancelSpeech() {
 }
 
 /** Prefer a real recording for the whole bilingual turn; native speech remains the fallback for personalised text. */
-export function speakSequence(parts: SpokenPart[], callbacks: { onEnd?: () => void; onError?: () => void } = {}): () => void {
+export function speakSequence(parts: SpokenPart[], callbacks: SpeechSequenceCallbacks = {}): () => void {
   if (parts.some((part) => part.pace)) {
     // Paced parts use the device voice (slowed or split text); the rest keep their recordings, played in order.
     const groups: SpokenPart[][] = [];
@@ -355,14 +375,18 @@ export function speakSequence(parts: SpokenPart[], callbacks: { onEnd?: () => vo
     let stopped = false;
     let stopCurrent = () => {};
     let fallbackStop: (() => void) | undefined;
+    const durations = recorded.map((clip) => Math.max(0.1, clip.end - clip.start));
+    const duration = durations.reduce((total, value) => total + value, 0);
     const playAt = (index: number) => {
       const clip = recorded[index];
       if (!clip || stopped || run !== speechRun) {
         if (!stopped && run === speechRun) { stopRecorded = undefined; setSpeechActive(false); callbacks.onEnd?.(); }
         return;
       }
+      const before = durations.slice(0, index).reduce((total, value) => total + value, 0);
       stopCurrent = playRecordedClip(clip, {
         onStart: () => { if (run === speechRun && !stopped) setSpeechActive(true); },
+        onProgress: (elapsed) => { if (run === speechRun && !stopped) callbacks.onProgress?.({ elapsed: before + elapsed, duration }); },
         onEnd: () => { if (run === speechRun && !stopped) playAt(index + 1); },
         onError: () => { if (run === speechRun && !stopped) { stopped = true; stopRecorded = undefined; fallbackStop = speakSequenceNative(parts, callbacks); } },
       });
@@ -375,7 +399,7 @@ export function speakSequence(parts: SpokenPart[], callbacks: { onEnd?: () => vo
 }
 
 /** Native fallback: keep Portuguese instructions and English examples in order, without overlapping voices. */
-function speakSequenceNative(parts: SpokenPart[], callbacks: { onEnd?: () => void; onError?: () => void } = {}, slowRate = 0.8): () => void {
+function speakSequenceNative(parts: SpokenPart[], callbacks: SpeechSequenceCallbacks = {}, slowRate = 0.8): () => void {
   if (!synthAllowed()) {
     newSpeechRun();
     let stopped = false;
@@ -392,10 +416,28 @@ function speakSequenceNative(parts: SpokenPart[], callbacks: { onEnd?: () => voi
   }, []);
   const synth = window.speechSynthesis;
   const run = newSpeechRun();
+  const durations = parts.map((part) => Math.max(0.9, part.text.length * 0.072));
+  const duration = durations.reduce((total, value) => total + value, 0);
+  let elapsedBefore = 0;
+  let partElapsed = 0;
+  let lastProgressAt = 0;
+  let progressTimer: ReturnType<typeof setInterval> | undefined;
+  const clearProgress = () => clearInterval(progressTimer);
+  const startProgress = () => {
+    clearProgress();
+    partElapsed = 0;
+    lastProgressAt = performance.now();
+    progressTimer = setInterval(() => {
+      const now = performance.now();
+      if (!synth.paused) partElapsed += (now - lastProgressAt) / 1000;
+      lastProgressAt = now;
+      callbacks.onProgress?.({ elapsed: Math.min(duration, elapsedBefore + partElapsed), duration });
+    }, 50);
+  };
   let watchdog: ReturnType<typeof setTimeout> | undefined;
   let finished = false;
   const fail = () => {
-    clearTimeout(watchdog);
+    clearTimeout(watchdog); clearProgress();
     if (run !== speechRun || finished) return;
     finished = true;
     // Never skip a silent explanation and report success: only real onend unlocks the mic.
@@ -404,7 +446,7 @@ function speakSequenceNative(parts: SpokenPart[], callbacks: { onEnd?: () => voi
   const next = (index: number, attempt = 0) => {
     if (run !== speechRun || finished) return;
     const part = parts[index];
-    if (!part) { finished = true; clearTimeout(watchdog); callbacks.onEnd?.(); return; }
+    if (!part) { finished = true; clearTimeout(watchdog); clearProgress(); callbacks.onEnd?.(); return; }
     const fallback = attempt > 0 && part.lang.toLowerCase().startsWith("pt");
     const audio = utterance(part.text, synth, part.slow ? slowRate : 0.95, fallback ? "pt-BR" : part.lang);
     if (fallback && !synth.getVoices().some((voice) => voice.lang.replace(/_/g, "-").toLowerCase() === "pt-br")) {
@@ -415,7 +457,7 @@ function speakSequenceNative(parts: SpokenPart[], callbacks: { onEnd?: () => voi
     const recover = () => {
       if (run !== speechRun || settled || finished) return;
       settled = true;
-      clearTimeout(watchdog);
+      clearTimeout(watchdog); clearProgress();
       if (attempt > 0) { fail(); return; }
       // Retry this same sentence (pt-BR for Portuguese), not the next one.
       hardCancel(synth);
@@ -424,10 +466,15 @@ function speakSequenceNative(parts: SpokenPart[], callbacks: { onEnd?: () => voi
     };
     clearTimeout(watchdog);
     watchdog = setTimeout(() => { if (!started) recover(); }, SPEECH_STALL_MS);
-    audio.onstart = () => { if (settled) return; started = true; clearTimeout(watchdog); watchdog = setTimeout(recover, Math.max(8000, part.text.length * 150)); };
+    audio.onstart = () => {
+      if (settled) return;
+      started = true; clearTimeout(watchdog); startProgress();
+      watchdog = setTimeout(recover, Math.max(8000, part.text.length * 150));
+    };
     audio.onend = () => {
       if (settled) return;
-      settled = true; clearTimeout(watchdog);
+      settled = true; clearTimeout(watchdog); clearProgress();
+      elapsedBefore += durations[index] ?? 0;
       // Leave the native onend callback before switching voices; no audible pause or cancel().
       if (index + 1 === parts.length) next(index + 1);
       else setTimeout(() => next(index + 1), 0);
@@ -435,7 +482,7 @@ function speakSequenceNative(parts: SpokenPart[], callbacks: { onEnd?: () => voi
     try { queueSpeech(synth, audio, run, recover); } catch { recover(); }
   };
   afterCancel(synth, run, () => next(0));
-  return () => { clearTimeout(watchdog); if (run === speechRun) cancelSpeech(); };
+  return () => { clearTimeout(watchdog); clearProgress(); if (run === speechRun) cancelSpeech(); };
 }
 
 export type PlaybackMode = "normal" | "paused" | "ultraSlow";

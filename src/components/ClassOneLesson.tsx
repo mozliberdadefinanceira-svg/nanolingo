@@ -362,8 +362,8 @@ export function ClassOneLesson({
               ? "EXPLICAÇÃO DE RECUPERAÇÃO"
               : `EXPLICAÇÃO ${Math.min(blockIndex + 1, blocks.length)} DE ${blocks.length}`}
             scene={block.scene}
-            parts={phase === "repeat" ? [] : teachingParts}
-            elapsed={narration.elapsed}
+            parts={teachingParts}
+            elapsed={phase === "repeat" ? narration.duration : narration.elapsed}
             duration={narration.duration}
             {...studioControls}
           />

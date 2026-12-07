@@ -72,7 +72,7 @@ export function ClassOneStudio({
           topicId={topicId}
           title={title}
           time={visibleElapsed}
-          localTime={frame.localTime}
+          localTime={cue ? frame.localTime : 2}
           speaking={!paused && !!cue}
           speaker={speaker}
         />

@@ -223,6 +223,6 @@
 - [x] Testar sincronização, controlos, percurso completo e apresentação móvel/desktop; 523 testes passaram, sem overflow ou erros de página.
 
 ## Professor e repetição autónoma — 1ª Classe
-- [ ] Acrescentar truques de memória ilustrados e orientação de pronúncia americana a todas as expressões e ao artigo a, sem mudar o currículo nem os acessos.
-- [ ] Inserir repetição de 5/7 segundos sem microfone, com tic-tac e sinal neutro; conservar pausa, replay e modo offline.
-- [ ] Executar testes e verificar o percurso no navegador; gravações de voz ficam para outra etapa.
+- [x] Acrescentar truques de memória ilustrados e orientação de pronúncia americana a todas as expressões e ao artigo a, sem mudar o currículo nem os acessos.
+- [x] Inserir repetição de 5/7 segundos sem microfone, com tic-tac e sinal neutro; conservar pausa, replay e modo offline.
+- [x] 530 testes passaram (um teste do pacote de voz continua suspenso); testes finais dos controlos passaram. Conta autenticada verificou relógio, pausa/replay, passagem à prática e resposta correta com rede desligada, sem erros/overflow em celular e computador. Áudio simulado: qualidade auditiva/reconhecimento físico não verificados; gravações novas excluídas do pedido e deploy Cloudflare ainda necessário.

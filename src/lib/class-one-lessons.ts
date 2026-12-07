@@ -1,5 +1,6 @@
 import { LEVELS, ptAnswers, ptOf, type Locale, type Topic, type Word } from "./content";
 import { matchKind, normalize, speechLang, type SpokenPart } from "./speech";
+import { CLASS_ONE_COACHING, classOneRepeatSeconds } from "./class-one-coaching";
 
 export type Scene = { icons: string[]; near?: boolean };
 export type WordTeaching = {
@@ -30,6 +31,7 @@ export type TeacherBlock = {
   scene: Scene;
   parts: SpokenPart[];
   example?: { en: string; pt: string };
+  repeat?: { expression: string; translation: string; reading: string; seconds: number };
 };
 
 type TopicTeaching = {
@@ -865,10 +867,41 @@ export function classOneBlocks(
   const selected = wordIds
     ? current.words.filter((word) => wordIds.includes(word.id))
     : current.words;
-  const blocks = selected.map((word) => classOneTeacherBlock(topicId, word, locale, !!wordIds));
-  if (topicId === "1.9" && (!wordIds || wordIds.some((id) => id !== "g1-water"))) blocks.push(classOneArticleBlock(locale));
+  const blocks = selected.flatMap((word) => [
+    classOneTeacherBlock(topicId, word, locale, !!wordIds),
+    ...classOneCoachingBlocks(word.id, word.en, ptOf(word, locale), locale),
+  ]);
+  if (topicId === "1.9" && (!wordIds || wordIds.some((id) => id !== "g1-water"))) {
+    blocks.push(classOneArticleBlock(locale), ...classOneCoachingBlocks("article-a", "A phone", "Um telefone", locale));
+  }
   if (!wordIds) blocks.push(classOneConversationBlock(topicId, locale));
   return blocks;
+}
+
+/** Keep the original explanation reusable in quizzes; expand the classroom with separate visual beats. */
+export function classOneCoachingBlocks(sourceId: string, expression: string, translation: string, locale: Locale): TeacherBlock[] {
+  const coaching = CLASS_ONE_COACHING[sourceId];
+  if (!coaching) throw new Error(`Missing coaching for ${sourceId}`);
+  const lang = speechLang("pt", locale);
+  const visual: Scene = sourceId === "g1-this" ? near(...coaching.icons)
+    : sourceId === "g1-that" ? far(...coaching.icons) : scene(...coaching.icons);
+  return [
+    {
+      id: `memory-${sourceId}`, sourceId, title: `Uma pista para lembrar: ${sourceId === "article-a" ? "a" : expression}`,
+      scene: visual,
+      parts: [{ text: coaching.memory, lang }],
+    },
+    {
+      id: `pronounce-${sourceId}`, sourceId, title: expression,
+      scene: visual, example: { en: expression, pt: translation },
+      parts: [
+        { text: coaching.pronunciation, lang },
+        { text: expression, lang: "en-US" },
+        { text: "Agora repete em voz alta, com calma. Nesta parte não precisas de tocar no microfone.", lang },
+      ],
+      repeat: { expression, translation, reading: coaching.reading, seconds: classOneRepeatSeconds(expression) },
+    },
+  ];
 }
 
 /** Every new expression of the theme is assessed at least once, so the 85% rule has enough questions. */

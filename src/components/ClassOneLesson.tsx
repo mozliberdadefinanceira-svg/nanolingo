@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Check, Mic, Volume2 } from "lucide-react";
 import { ClassOneStudio } from "@/components/ClassOneStudio";
+import { ClassOneRepetition } from "@/components/ClassOneRepetition";
+import { unlockRepetitionClock } from "@/lib/repetition-clock";
 import { estimateStudioDuration } from "@/lib/class-one-studio";
 import {
   ClassOneQuiz,
@@ -34,7 +36,7 @@ export type ClassOneLessonResult = {
   wrongIds: string[];
   struggledIds: string[];
 };
-type Phase = "opening" | "teach" | "practice" | "quizIntro" | "quiz" | "recoveryIntro" | "complete";
+type Phase = "opening" | "teach" | "repeat" | "practice" | "quizIntro" | "quiz" | "recoveryIntro" | "complete";
 
 export function ClassOneLesson({
   topic,
@@ -103,7 +105,7 @@ export function ClassOneLesson({
   });
 
   useEffect(() => {
-    if (!started || phase === "quiz" || phase === "complete") return;
+    if (!started || phase === "quiz" || phase === "complete" || phase === "repeat") return;
     setAudioProblem(false);
     setPaused(false);
     let parts: SpokenPart[] = [];
@@ -115,11 +117,8 @@ export function ClassOneLesson({
       if (!block) return;
       parts = teachingParts;
       next = () => {
-        if (blockIndex + 1 < blocks.length) setBlockIndex((value) => value + 1);
-        else {
-          setPhase("practice");
-          setPracticeIndex(0);
-        }
+        if (block.repeat) setPhase("repeat");
+        else advanceTeaching();
       };
     } else if (phase === "practice") {
       if (!word || practiceFeedback !== null) return;
@@ -183,7 +182,17 @@ export function ClassOneLesson({
 
   const start = () => {
     unlockHandsFree(false);
+    unlockRepetitionClock();
     setStarted(true);
+  };
+  const advanceTeaching = () => {
+    if (blockIndex + 1 < blocks.length) {
+      setBlockIndex((value) => value + 1);
+      setPhase("teach");
+    } else {
+      setPhase("practice");
+      setPracticeIndex(0);
+    }
   };
   const togglePause = () => {
     if (paused) resumeSpeech();
@@ -195,7 +204,10 @@ export function ClassOneLesson({
     subtitles,
     showProgress,
     onTogglePause: togglePause,
-    onReplay: () => setReplay((value) => value + 1),
+    onReplay: () => {
+      if (phase === "repeat") setPhase("teach");
+      setReplay((value) => value + 1);
+    },
     onToggleSubtitles: () => setSubtitles((value) => !value),
     onToggleProgress: () => setShowProgress((value) => !value),
   };
@@ -273,7 +285,7 @@ export function ClassOneLesson({
   const phaseLabel =
     phase === "opening"
       ? "Apresentação"
-      : phase === "teach"
+      : phase === "teach" || phase === "repeat"
         ? "Explicação do professor"
         : phase === "practice"
           ? "Prática guiada"
@@ -338,7 +350,7 @@ export function ClassOneLesson({
           <ExpressionOverview topic={topic} locale={locale} />
           <AudioProblem visible={audioProblem} onRetry={() => setReplay((value) => value + 1)} />
         </div>
-      ) : phase === "teach" && block ? (
+      ) : (phase === "teach" || phase === "repeat") && block ? (
         <div
           className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-3"
           data-current-block={block.id}
@@ -350,16 +362,19 @@ export function ClassOneLesson({
               ? "EXPLICAÇÃO DE RECUPERAÇÃO"
               : `EXPLICAÇÃO ${Math.min(blockIndex + 1, blocks.length)} DE ${blocks.length}`}
             scene={block.scene}
-            parts={teachingParts}
+            parts={phase === "repeat" ? [] : teachingParts}
             elapsed={narration.elapsed}
             duration={narration.duration}
             {...studioControls}
           />
+          {phase === "repeat" && block.repeat && (
+            <ClassOneRepetition key={`${block.id}-${replay}`} seconds={block.repeat.seconds} paused={paused} onEnd={advanceTeaching} />
+          )}
           {block.example && (
             <div className="studio-reference">
               <strong>{block.example.en}</strong>
               <p>{block.example.pt}</p>
-              <small aria-label="Como se lê">🗣️ {pronunciationGuide(block.example.en)}</small>
+              <small aria-label="Como se lê">🗣️ {block.repeat?.reading ?? pronunciationGuide(block.example.en)}</small>
             </div>
           )}
           <details className="studio-transcript">
@@ -372,7 +387,7 @@ export function ClassOneLesson({
           </details>
           <div className="mt-2 flex items-center justify-center gap-2 text-xs font-semibold text-muted-foreground">
             <BookOpen className="h-4 w-4" />
-            Só ouve e presta atenção. A prática vem depois.
+            {phase === "repeat" ? "Sem microfone e sem avaliação." : "Ouve a explicação. Quando aparecer o relógio, repete sozinho."}
           </div>
           <AudioProblem visible={audioProblem} onRetry={() => setReplay((value) => value + 1)} />
         </div>

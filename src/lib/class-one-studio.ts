@@ -25,6 +25,10 @@ const PORTUGUESE_KEYS = new Set([
   "pergunta", "resposta", "significa", "também", "perto", "longe", "pessoa", "objeto", "animal",
   "singulares", "singular", "contar", "contável", "género", "educado", "cortesia", "ajuda",
   "entendo", "entendeste", "repetir", "tenho", "tem", "am", "are", "have", "has", "water",
+  "memória", "pista", "língua", "sopro", "som", "vogal", "final", "lábios", "conversa",
+  "palavra", "primeira", "segunda", "sinal", "cabeça", "confiança", "informação", "mensagem",
+  "equipa", "regra", "letras", "cama", "mesa", "telefone", "água", "carro", "gesto", "pedido", "mapa", "espaço", "porta",
+  "apresentação", "erro", "licença", "seta", "educação",
 ]);
 
 /** A stable estimate is useful before metadata arrives; recorded progress replaces it immediately. */

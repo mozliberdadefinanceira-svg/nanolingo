@@ -4,6 +4,15 @@ import { ClassOneLesson } from "@/components/ClassOneLesson";
 import { classOneQuiz, classOneTopics } from "@/lib/class-one-lessons";
 import * as speech from "@/lib/speech";
 
+// This test exercises scoring/recovery; the real 5/7-second clock has its own lifecycle tests.
+vi.mock("@/components/ClassOneRepetition", async () => {
+  const { useEffect } = await import("react");
+  return { ClassOneRepetition: ({ onEnd }: { onEnd: () => void }) => {
+    useEffect(() => { onEnd(); }, []);
+    return null;
+  } };
+});
+
 beforeEach(() => {
   localStorage.clear();
   vi.spyOn(speech, "speakSequence").mockImplementation((_parts, callbacks) => {

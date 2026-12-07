@@ -221,3 +221,8 @@
 - [x] Criar cenários vetoriais leves, desenho com mão/caneta, personagens reativos e transições para todos os temas.
 - [x] Manter abertura, explicação, prática, provinha, recuperação, revisão e microfone inalterados; não alterar vozes.
 - [x] Testar sincronização, controlos, percurso completo e apresentação móvel/desktop; 523 testes passaram, sem overflow ou erros de página.
+
+## Professor e repetição autónoma — 1ª Classe
+- [ ] Acrescentar truques de memória ilustrados e orientação de pronúncia americana a todas as expressões e ao artigo a, sem mudar o currículo nem os acessos.
+- [ ] Inserir repetição de 5/7 segundos sem microfone, com tic-tac e sinal neutro; conservar pausa, replay e modo offline.
+- [ ] Executar testes e verificar o percurso no navegador; gravações de voz ficam para outra etapa.

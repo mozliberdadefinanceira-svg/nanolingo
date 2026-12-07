@@ -1,6 +1,6 @@
 import type { SpokenPart } from "@/lib/speech";
 
-export type StudioCaptionPlace = "bottom" | "teacher" | "student" | "center" | "top" | "object";
+export type StudioCaptionPlace = "teacher" | "student";
 export type StudioCue = {
   index: number;
   start: number;
@@ -8,6 +8,7 @@ export type StudioCue = {
   text: string;
   english: boolean;
   place: StudioCaptionPlace;
+  speaker: "teacher" | "student";
   keys: string[];
 };
 export type StudioFrame = {
@@ -31,57 +32,84 @@ export const studioPartWeight = (part: SpokenPart) => Math.max(900, part.text.le
 export const estimateStudioDuration = (parts: SpokenPart[]) =>
   parts.reduce((total, part) => total + studioPartWeight(part), 0) / 1000;
 
-function captionPlace(part: SpokenPart, index: number): StudioCaptionPlace {
-  const english = part.lang.toLowerCase().startsWith("en");
-  if (english) return part.text.trim().split(/\s+/).length <= 2 ? "center" : index % 2 ? "teacher" : "student";
-  if (/repara|diferença|lembra-te|compara/i.test(part.text)) return "top";
-  if (/vê esta cena|esta cena/i.test(part.text)) return "object";
-  return index === 0 ? "teacher" : "bottom";
+export type StudioSpeaker = "teacher" | "student";
+const CAPTION_MAX_WORDS = 6;
+
+/** One short sentence per balloon: long sentences split at punctuation, then into even word groups. */
+export function captionChunks(text: string, maxWords = CAPTION_MAX_WORDS): string[] {
+  const out: string[] = [];
+  const sentences = text.trim().split(/(?<=[.!?…])\s+/).filter(Boolean);
+  for (const sentence of sentences) {
+    const clauses = sentence.split(/(?<=[,;:])\s+/).filter(Boolean);
+    let buffer: string[] = [];
+    const flush = () => { if (buffer.length) out.push(buffer.join(" ")); buffer = []; };
+    for (const clause of clauses) {
+      const words = clause.split(/\s+/).filter(Boolean);
+      if (buffer.length + words.length <= maxWords) { buffer.push(...words); continue; }
+      flush();
+      if (words.length <= maxWords) { buffer.push(...words); continue; }
+      const groups = Math.ceil(words.length / maxWords);
+      const size = Math.ceil(words.length / groups);
+      for (let i = 0; i < words.length; i += size) out.push(words.slice(i, i + size).join(" "));
+    }
+    flush();
+  }
+  return out.length ? out : [text];
 }
 
-function captionKeys(part: SpokenPart) {
+function captionKeys(part: SpokenPart, vocabulary: Set<string>) {
   const english = part.lang.toLowerCase().startsWith("en");
   return part.text
     .split(/\s+/)
     .filter((word) => {
       const clean = bare(word);
-      if (clean.length < 3) return false;
-      return english ? !ENGLISH_SMALL_WORDS.has(clean) : PORTUGUESE_KEYS.has(clean);
+      if (!clean) return false;
+      if (english) return clean.length >= 2 && !ENGLISH_SMALL_WORDS.has(clean);
+      return (clean.length >= 3 && PORTUGUESE_KEYS.has(clean)) || vocabulary.has(clean);
     })
     .map(bare);
 }
 
-/** Divide the real narration clock between its spoken parts, then between weighted words. */
+/** Divide the real narration clock between spoken parts, then between their short balloons. */
 export function classOneStudioCues(parts: SpokenPart[], duration?: number): StudioCue[] {
   const weights = parts.map(studioPartWeight);
   const totalWeight = weights.reduce((total, weight) => total + weight, 0) || 1;
   const total = Math.max(0.1, duration && duration > 0 ? duration : totalWeight / 1000);
+  const vocabulary = new Set(
+    parts
+      .filter((part) => part.lang.toLowerCase().startsWith("en"))
+      .flatMap((part) => part.text.split(/\s+/).map(bare))
+      .filter((word) => word.length >= 2 && !ENGLISH_SMALL_WORDS.has(word)),
+  );
   let cursor = 0;
-  return parts.map((part, index) => {
-    const start = cursor;
-    cursor += ((weights[index] ?? 1) / totalWeight) * total;
-    return {
-      index,
-      start,
-      end: cursor,
-      text: part.text,
-      english: part.lang.toLowerCase().startsWith("en"),
-      place: captionPlace(part, index),
-      keys: captionKeys(part),
-    };
+  let englishCount = 0;
+  const cues: StudioCue[] = [];
+  parts.forEach((part, index) => {
+    const span = ((weights[index] ?? 1) / totalWeight) * total;
+    const english = part.lang.toLowerCase().startsWith("en");
+    const speaker: StudioSpeaker = english ? (englishCount++ % 2 ? "student" : "teacher") : "teacher";
+    const keys = captionKeys(part, vocabulary);
+    const chunks = captionChunks(part.text);
+    const chunkTotal = chunks.reduce((sum, chunk) => sum + chunk.length, 0) || 1;
+    chunks.forEach((chunk) => {
+      const start = cursor;
+      cursor += (chunk.length / chunkTotal) * span;
+      cues.push({ index, start, end: cursor, text: chunk, english, place: speaker, speaker, keys });
+    });
   });
+  return cues;
 }
 
 export function classOneStudioFrame(parts: SpokenPart[], elapsed: number, duration: number): StudioFrame {
   const cues = classOneStudioCues(parts, duration);
   const total = cues.at(-1)?.end ?? estimateStudioDuration(parts);
   const time = Math.max(0, Math.min(total, elapsed));
-  const cue = cues.find((item) => time >= item.start && time < item.end) ?? (time >= total ? cues.at(-1) : cues[0]);
+  const cue = cues.find((item) => time >= item.start && time < item.end) ?? (time >= total ? undefined : cues[0]);
   return {
     cue,
     localTime: cue ? Math.max(0, time - cue.start) : 0,
     progress: total > 0 ? Math.min(1, time / total) : 0,
-    beat: cue?.index ?? 0,
+    beat: cue?.index ?? (time >= total ? Math.max(0, parts.length - 1) : 0),
   };
 }
 

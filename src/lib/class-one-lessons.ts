@@ -18,6 +18,10 @@ export type QuizQuestion = {
   accepted: string[];
   scene?: Scene;
   english?: string;
+  /** An earlier theme's miss that must now be answered correctly; it never counts toward the 85%. */
+  carry?: boolean;
+  /** A mixing question repeated only to separate retries; it is not scored. */
+  filler?: boolean;
 };
 export type TeacherBlock = {
   id: string;
@@ -730,7 +734,7 @@ export const CLASS_ONE_GENERIC = {
     "Agora vamos praticar uma expressão de cada vez. Ouve primeiro. A tradução fica visível para saberes o que estás a dizer. Quando estiveres pronto, toca no microfone e repete em inglês.",
   practicePrompt: "Ouve com atenção. Depois toca no microfone e diz em inglês.",
   quizStart:
-    "Chegou a provinha. São cinco perguntas e precisas de quatro acertos para abrir o próximo tema. Nas imagens, não vou dizer a resposta e não há opções nem tradução. Olha para a cena e diz a expressão em inglês. Noutras perguntas, ouves inglês e dizes o significado em português.",
+    "Chegou a provinha. Precisas de acertar pelo menos oitenta e cinco por cento para abrir o próximo tema. Se houver erros de temas anteriores, também aparecem aqui e têm de ficar todos certos. Nas imagens, não vou dizer a resposta e não há opções nem tradução. Olha para a cena e diz a expressão em inglês. Noutras perguntas, ouves inglês e dizes o significado em português.",
   scenePrompt: "Olha para a imagem. Sem ajuda, toca no microfone e diz em inglês o que vês.",
   meaningPrompt: "Ouve em inglês e diz o significado em português.",
   correct: "Muito bem. Resposta correta.",
@@ -867,25 +871,81 @@ export function classOneBlocks(
   return blocks;
 }
 
+/** Every new expression of the theme is assessed at least once, so the 85% rule has enough questions. */
 export function classOneQuiz(topicId: string, locale: Locale): QuizQuestion[] {
   const current = topic(topicId);
   if (!current) return [];
-  return (DEFINITIONS[topicId]?.quiz ?? []).map((question) => {
+  const base = (DEFINITIONS[topicId]?.quiz ?? []).map((question) => {
     if (question.kind !== "meaning") return { ...question };
     const word = current.words.find((item) => item.id === question.sourceId);
     if (!word) return { ...question };
     return { ...question, answer: ptOf(word, locale), accepted: ptAnswers(word) };
   });
+  const asked = new Set(base.filter((item) => item.kind === "meaning").map((item) => item.sourceId));
+  const extra = current.words
+    .filter((word) => !asked.has(word.id))
+    .map((word) => ({ ...meaning(`meaning-${word.id}`, word), answer: ptOf(word, locale) }));
+  // Interleave the meaning questions between the picture questions.
+  const output: QuizQuestion[] = [];
+  for (let i = 0; i < Math.max(base.length, extra.length); i++) {
+    const a = base[i];
+    const b = extra[i];
+    if (a) output.push(a);
+    if (b) output.push(b);
+  }
+  return output;
 }
 
 export function classOneConversation(topicId: string): ConversationLine[] {
   return DEFINITIONS[topicId]?.conversation ?? [];
 }
 
-export const CLASS_ONE_QUIZ_TOTAL = 5;
-export const CLASS_ONE_QUIZ_REQUIRED = 4;
+export const CLASS_ONE_PASS_RATE = 0.85;
+/** New theme content passes at 85%; earlier misses are handled separately and must reach 100%. */
+export const classOneQuizRequired = (total: number) => Math.ceil(total * CLASS_ONE_PASS_RATE - 1e-9);
 export const classOneQuizPassed = (correct: number, total: number) =>
-  total === CLASS_ONE_QUIZ_TOTAL && correct >= CLASS_ONE_QUIZ_REQUIRED;
+  total > 0 && correct >= classOneQuizRequired(total);
+
+/** Topic of a Class 1 word, so a carried miss can reuse its original scene and explanation. */
+export const classOneWordTopic = (wordId: string) =>
+  (LEVELS[0]?.topics ?? []).find((item) => item.words.some((word) => word.id === wordId));
+
+/** One unaided question per earlier miss, reusing the original theme's picture when it has one. */
+export function classOneCarryQuestions(wordIds: string[], locale: Locale): QuizQuestion[] {
+  const output: QuizQuestion[] = [];
+  for (const wordId of [...new Set(wordIds)]) {
+    const owner = classOneWordTopic(wordId);
+    if (!owner) continue;
+    const quiz = classOneQuiz(owner.id, locale).filter((item) => item.sourceId === wordId);
+    const question = quiz.find((item) => item.kind === "scene") ?? quiz[0];
+    if (question) output.push({ ...question, id: `carry-${question.id}`, carry: true });
+  }
+  return output;
+}
+
+/** Earlier misses are spread among the new questions, never first and never side by side. */
+export function classOneMixQueue(fresh: QuizQuestion[], carry: QuizQuestion[]): QuizQuestion[] {
+  const output = [...fresh];
+  carry.forEach((item, index) => output.splice(Math.min(output.length, 1 + index * 3), 0, item));
+  return output;
+}
+
+/** A missed earlier item returns a few questions later, with another question between, until it is right. */
+export function classOneRequeue(queue: QuizQuestion[], index: number, missed: QuizQuestion, attempt: number): QuizQuestion[] {
+  const output = [...queue];
+  const retry = { ...missed, id: `${missed.id}-again-${attempt}` };
+  const at = Math.min(output.length, index + 3);
+  const between = output.slice(index + 1, at).filter((item) => item.sourceId !== missed.sourceId);
+  if (!between.length) {
+    const mixer = queue.find((item) => !item.carry && !item.filler && item.sourceId !== missed.sourceId);
+    if (mixer) output.splice(at, 0, { ...mixer, id: `${mixer.id}-mix-${attempt}`, filler: true });
+  }
+  output.splice(Math.min(output.length, at + (between.length ? 0 : 1)), 0, retry);
+  return output;
+}
+
+/** Serious difficulty: missed twice in this quiz, or missed again after already being an earlier miss. */
+export const classOneNeedsRefresher = (misses: number, carried: boolean) => misses >= (carried ? 1 : 2);
 
 /** A countable-object prompt really assesses the taught article instead of silently ignoring it. */
 export function classOneAnswerMatches(question: QuizQuestion, heard: string[]): boolean {

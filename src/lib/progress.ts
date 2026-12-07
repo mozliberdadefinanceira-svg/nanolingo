@@ -34,6 +34,8 @@ export type Progress = {
   /** Day the NanoLingo greeting was last shown. */
   greetedDay?: string;
   rewards?: RewardCollection;
+  /** Class 1 quiz misses carried into later themes until answered correctly. */
+  classOneCarry?: string[];
   profile?: { reason: string; dailyMinutes: number; level: string };
 };
 

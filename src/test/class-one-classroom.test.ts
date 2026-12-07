@@ -3,7 +3,6 @@ import { recordedSequence } from "@/lib/audio-catalog";
 import { applyAnswer } from "@/lib/progress";
 import {
   CLASS_ONE_GENERIC,
-  CLASS_ONE_QUIZ_TOTAL,
   classOneAnswerMatches,
   classOneArticleBlock,
   classOneBlocks,
@@ -37,10 +36,10 @@ describe("1ª Classe — sala de aula completa", () => {
     }
   });
 
-  it("uses five unaided questions and requires four correct answers", () => {
+  it("assesses every new expression and passes new content at 85%", () => {
     for (const topic of classOneTopics()) {
       const quiz = classOneQuiz(topic.id, "mz");
-      expect(quiz).toHaveLength(CLASS_ONE_QUIZ_TOTAL);
+      expect(quiz.length).toBeGreaterThanOrEqual(topic.words.length);
       expect(quiz.some((question) => question.kind === "scene")).toBe(true);
       expect(quiz.some((question) => question.kind === "meaning")).toBe(true);
       for (const question of quiz.filter((item) => item.kind === "scene")) {
@@ -48,10 +47,10 @@ describe("1ª Classe — sala de aula completa", () => {
         expect(question.english).toBeUndefined();
       }
     }
-    expect(classOneQuizPassed(4, 5)).toBe(true);
-    expect(classOneQuizPassed(5, 5)).toBe(true);
-    expect(classOneQuizPassed(3, 5)).toBe(false);
-    expect(classOneQuizPassed(5, 4)).toBe(false);
+    expect(classOneQuizPassed(9, 10)).toBe(true);
+    expect(classOneQuizPassed(17, 20)).toBe(true);
+    expect(classOneQuizPassed(8, 10)).toBe(false);
+    expect(classOneQuizPassed(0, 0)).toBe(false);
   });
 
   it("returns only the missed concepts for targeted reteaching", () => {

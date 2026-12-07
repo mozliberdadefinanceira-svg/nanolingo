@@ -30,9 +30,10 @@ describe("estúdio visual dos dez temas", () => {
       expect(blocks.length).toBeGreaterThan(0);
       for (const block of blocks) {
         const cues = classOneStudioCues(block.parts);
-        expect(cues.map((cue) => cue.text)).toEqual(block.parts.map((part) => part.text));
+        expect(cues.map((cue) => cue.text).join(" ").split(/\s+/)).toEqual(block.parts.map((part) => part.text).join(" ").split(/\s+/));
+        expect(cues.every((cue) => cue.text.split(/\s+/).length <= 6)).toBe(true);
         expect(cues.every((cue) => cue.end > cue.start)).toBe(true);
-        expect(cues.some((cue) => cue.place !== "bottom")).toBe(true);
+        expect(cues.every((cue) => cue.place === cue.speaker)).toBe(true);
         expect(cues.some((cue) => cue.keys.length > 0)).toBe(true);
       }
     }

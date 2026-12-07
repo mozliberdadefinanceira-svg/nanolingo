@@ -55,7 +55,7 @@ export function ClassOneStudio({
   const visibleElapsed = elapsed > 0 ? elapsed : fallbackElapsed;
   const frame = classOneStudioFrame(parts, visibleElapsed, duration);
   const cue = frame.cue;
-  const speaker = cue?.english ? (cue.index % 2 ? "teacher" : "student") : "teacher";
+  const speaker = cue?.speaker ?? "teacher";
   return (
     <section className="class-one-studio" aria-label={`Estúdio da aula: ${title}`} data-studio-topic={topicId}>
       <div className="studio-heading">
@@ -80,14 +80,14 @@ export function ClassOneStudio({
         {subtitles && cue && (
           <p
             key={`${cue.index}-${cue.start}`}
-            className="morning-caption studio-caption"
-            data-place={cue.place}
+            className="studio-balloon"
+            data-speaker={cue.speaker}
             data-english={cue.english ? "true" : undefined}
             aria-live="off"
             data-testid="class-one-caption"
           >
             {studioCaptionWords(cue, frame.localTime).map((word, index) => (
-              <span key={`${word.text}-${index}`} className="morning-word" style={{ marginInline: "0.14em" }} data-state={paused ? "spoken" : word.state} data-key={word.key ? "true" : undefined}>
+              <span key={`${word.text}-${index}`} className="morning-word" data-state={paused ? "spoken" : word.state} data-key={word.key ? "true" : undefined}>
                 {word.text}{" "}
               </span>
             ))}

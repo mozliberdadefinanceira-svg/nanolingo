@@ -507,3 +507,17 @@ body { font-family: var(--font-sans); }
   .studio-controls button { width: 34px; height: 36px; }
   .studio-beat { min-width: 32px; }
 }
+
+/* Class 1 speech balloons: short phrases in free top corners, above the speaker, never over the drawing. */
+.studio-balloon { position: absolute; z-index: 3; top: 4%; margin: 0; width: max-content; max-width: 34%; padding: .55em .85em; border-radius: 1.1em; font-family: var(--font-display); font-weight: 700; font-size: clamp(13px, 3.4cqw, 22px); line-height: 1.25; text-align: left; color: oklch(1 0 0 / .55); box-shadow: 0 14px 30px -14px oklch(.15 .03 260 / .7), inset 0 1px 0 oklch(1 0 0 / .2); animation: studio-balloon-in .3s cubic-bezier(.2,.8,.2,1) both; }
+.studio-balloon[data-speaker="teacher"] { left: 2.5%; background: oklch(.36 .12 268 / .94); }
+.studio-balloon[data-speaker="student"] { right: 2.5%; background: oklch(.48 .14 25 / .94); text-align: right; }
+.studio-balloon::after { content: ""; position: absolute; bottom: -.6em; width: 1.2em; height: .9em; background: inherit; clip-path: polygon(0 0, 100% 0, 30% 100%); }
+.studio-balloon[data-speaker="teacher"]::after { left: 1.6em; }
+.studio-balloon[data-speaker="student"]::after { right: 1.6em; clip-path: polygon(0 0, 100% 0, 70% 100%); }
+.studio-balloon[data-english] { font-size: clamp(15px, 4cqw, 26px); }
+.studio-balloon .morning-word { margin-inline: .1em; }
+.studio-balloon .morning-word[data-state="spoken"], .studio-balloon .morning-word[data-state="active"] { color: oklch(1 0 0); }
+.studio-balloon .morning-word[data-key] { font-size: 1.15em; }
+.studio-balloon .morning-word[data-key][data-state="spoken"], .studio-balloon .morning-word[data-key][data-state="active"] { color: oklch(.88 .16 88); }
+@keyframes studio-balloon-in { from { opacity: 0; transform: translateY(6px) scale(.94); } to { opacity: 1; transform: none; } }

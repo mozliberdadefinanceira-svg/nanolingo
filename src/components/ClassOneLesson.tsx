@@ -12,15 +12,17 @@ import { MicButton } from "@/components/Session";
 import { Button } from "@/components/ui/button";
 import {
   CLASS_ONE_GENERIC,
-  CLASS_ONE_QUIZ_TOTAL,
   classOneBlocks,
+  classOneCarryQuestions,
+  classOneMixQueue,
+  classOneQuizRequired,
   classOneOpeningParts,
   classOneQuiz,
   classOneQuizPassed,
   type TeacherBlock,
 } from "@/lib/class-one-lessons";
 import { ptOf, type Locale, type Topic, type Word } from "@/lib/content";
-import { recordAnswer } from "@/lib/progress";
+import { recordAnswer, update, useProgress } from "@/lib/progress";
 import { pronunciationGuide } from "@/lib/pronunciation";
 import { enAnswers } from "@/lib/content";
 import { pauseSpeech, resumeSpeech, speak, speakSequence, speechLang, type SpokenPart } from "@/lib/speech";
@@ -71,7 +73,14 @@ export function ClassOneLesson({
   );
   const block = blocks[blockIndex] as TeacherBlock | undefined;
   const word = practiceWords[practiceIndex];
-  const questions = useMemo(() => classOneQuiz(topic.id, locale), [topic.id, locale]);
+  const p = useProgress();
+  const fresh = useMemo(() => classOneQuiz(topic.id, locale), [topic.id, locale]);
+  const carryIds = (p.classOneCarry ?? []).filter((id) => !topic.words.some((item) => item.id === id));
+  const questions = useMemo(
+    () => classOneMixQueue(fresh, classOneCarryQuestions(carryIds, locale)),
+    [fresh, cycle, locale],
+  );
+  const wrongRef = useRef<string[]>([]);
   const lang = speechLang("pt", locale);
   const openingParts = useMemo(
     () => classOneOpeningParts(topic.id, locale, returning),
@@ -155,16 +164,16 @@ export function ClassOneLesson({
       onEnd: () =>
         onFinish({
           correct: passedScore.current,
-          total: CLASS_ONE_QUIZ_TOTAL,
-          wrongIds: [],
-          struggledIds: [],
+          total: fresh.length,
+          wrongIds: wrongRef.current,
+          struggledIds: wrongRef.current,
         }),
       onError: () =>
         onFinish({
           correct: passedScore.current,
-          total: CLASS_ONE_QUIZ_TOTAL,
-          wrongIds: [],
-          struggledIds: [],
+          total: fresh.length,
+          wrongIds: wrongRef.current,
+          struggledIds: wrongRef.current,
         }),
     });
     return () => stop();
@@ -230,8 +239,20 @@ export function ClassOneLesson({
   };
 
   const finishQuiz = (result: ClassOneQuizResult) => {
-    if (classOneQuizPassed(result.correct, result.total)) {
+    const passed = classOneQuizPassed(result.correct, result.total);
+    // Resolved earlier misses leave the carry list; on a pass, this theme's misses join it for the next themes.
+    update((q) => ({
+      ...q,
+      classOneCarry: [
+        ...new Set([
+          ...(q.classOneCarry ?? []).filter((id) => !result.carryResolved.includes(id)),
+          ...(passed ? result.wrongSources : []),
+        ]),
+      ],
+    }));
+    if (passed) {
       passedScore.current = result.correct;
+      wrongRef.current = result.wrongSources;
       setPhase("complete");
       return;
     }
@@ -446,7 +467,7 @@ export function ClassOneLesson({
           <p className="max-w-md text-muted-foreground">
             {phase === "recoveryIntro"
               ? "Só vamos rever as expressões que erraste. Depois praticas e tentas outra vez."
-              : "Cinco perguntas, quatro acertos para passar. Sem opções ou tradução nas imagens."}
+              : `${fresh.length} perguntas novas: precisas de ${classOneQuizRequired(fresh.length)} certas (85%). Erros de temas anteriores aparecem com destaque e têm de ficar todos certos.`}
           </p>
           <AudioProblem visible={audioProblem} onRetry={() => setReplay((value) => value + 1)} />
         </div>

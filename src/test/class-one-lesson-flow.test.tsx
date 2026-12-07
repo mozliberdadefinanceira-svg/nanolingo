@@ -80,8 +80,8 @@ describe("percurso completo da 1ª Classe", () => {
     await waitFor(
       () =>
         expect(onFinish).toHaveBeenCalledWith({
-          correct: 5,
-          total: 5,
+          correct: questions.length,
+          total: questions.length,
           wrongIds: [],
           struggledIds: [],
         }),
